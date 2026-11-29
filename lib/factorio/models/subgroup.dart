@@ -1,13 +1,13 @@
-part of 'models.dart';
+// part of 'models.dart';
 
-class ItemSubgroup extends Prototype {
-  @override
-  final ItemSubgroupJson internalJson;
+// class ItemSubgroup extends Prototype {
+//   @override
+//   final ItemSubgroupJson internalJson;
 
-  late final ItemGroup group = _database.groups[internalJson.group]!;
+//   late final ItemGroup group = _database.groups[internalJson.group]!;
 
-  ItemSubgroup({required super.database, required this.internalJson});
+//   ItemSubgroup({required super.database, required this.internalJson});
 
-  @override
-  ItemSubgroup? _getSubgroup() => null;
-}
+//   @override
+//   ItemSubgroup? _getSubgroup() => null;
+// }

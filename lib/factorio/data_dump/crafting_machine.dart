@@ -1,8 +1,8 @@
 part of 'data_dump.dart';
 
-class CraftingMachineJson extends PrototypeWithIconJson {
+class CraftingMachine extends PrototypeWithIcon {
+  // Json fields
   final bool qualityAffectsEnergyUsage;
-  final String energyUsage;
   final double craftingSpeed;
   final List<String> craftingCategories;
   final CraftingMachineEnergySource energySource;
@@ -13,11 +13,17 @@ class CraftingMachineJson extends PrototypeWithIconJson {
   final List<String> allowedEffects;
   final List<String>? allowedModuleCategories;
 
-  final Map<String, double>? craftingSpeedQualityMultiplier;
-  final Map<String, int>? moduleSlotsQualityBonus;
-  final Map<String, double>? energyUsageQualityMultiplier;
+  // Hidden json fields
+  final String _jsonEnergyUsage;
 
-  CraftingMachineJson._({
+  final Map<String, double>? _jsonCraftingSpeedQualityMultiplier;
+  final Map<String, int>? _jsonModuleSlotsQualityBonus;
+  final Map<String, double>? _jsonEnergyUsageQualityMultiplier;
+
+  // Calculated fields
+  final double energyUsage;
+
+  CraftingMachine._({
     required super.database,
     required super.name,
     required super.type,
@@ -26,7 +32,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
     required super.subgroupName,
     required super.icon,
     required bool? qualityAffectsEnergyUsage,
-    required this.energyUsage,
+    required this._jsonEnergyUsage,
     required this.craftingSpeed,
     required List<String> craftingCategories,
     required this.energySource,
@@ -38,6 +44,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
     required Map<String, double>? craftingSpeedQualityMultiplier,
     required Map<String, int>? moduleSlotsQualityBonus,
     required Map<String, double>? energyUsageQualityMultiplier,
+    required this.energyUsage,
   }) : qualityAffectsEnergyUsage = qualityAffectsEnergyUsage ?? false,
        craftingCategories = List.unmodifiableOf(craftingCategories),
        moduleSlots = moduleSlots ?? 0,
@@ -46,18 +53,18 @@ class CraftingMachineJson extends PrototypeWithIconJson {
        allowedModuleCategories = _unmodifiableOrNullList(
          allowedModuleCategories,
        ),
-       craftingSpeedQualityMultiplier = _unmodifiableOrNullMap(
+       _jsonCraftingSpeedQualityMultiplier = _unmodifiableOrNullMap(
          craftingSpeedQualityMultiplier,
        ),
-       moduleSlotsQualityBonus = _unmodifiableOrNullMap(
+       _jsonModuleSlotsQualityBonus = _unmodifiableOrNullMap(
          moduleSlotsQualityBonus,
        ),
-       energyUsageQualityMultiplier = _unmodifiableOrNullMap(
+       _jsonEnergyUsageQualityMultiplier = _unmodifiableOrNullMap(
          energyUsageQualityMultiplier,
        ),
        super._();
 
-  factory CraftingMachineJson.fromJson(Database database, Map json) {
+  factory CraftingMachine.fromJson(Database database, Map json) {
     List<String>? allowedEffects;
     var rawAllowedEffects = json['allowed_effects'];
     if (rawAllowedEffects is String) {
@@ -84,7 +91,10 @@ class CraftingMachineJson extends PrototypeWithIconJson {
         ? EffectReceiver.fromJson(effectReceiverJson)
         : null;
 
-    return CraftingMachineJson._(
+    String energyUsageString = json['energy_usage'];
+    double energyUsage = _convertStringToEnergy(energyUsageString)!;
+
+    return CraftingMachine._(
       database: database,
       name: json['name'],
       type: json['type'],
@@ -93,7 +103,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
       localisedName: json['localised_name'],
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
       craftingSpeed: json['crafting_speed'].toDouble(),
-      energyUsage: json['energy_usage'],
+      jsonEnergyUsage: energyUsageString,
       moduleSlots: json['module_slots'],
       energySource: CraftingMachineEnergySource.fromJson(json['energy_source']),
       effectReceiver: effectReceiver,
@@ -106,6 +116,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
       craftingSpeedQualityMultiplier: craftingSpeedQualityMultiplier,
       moduleSlotsQualityBonus: moduleSlotsQualityBonus,
       energyUsageQualityMultiplier: energyUsageQualityMultiplier,
+      energyUsage: energyUsage,
     );
   }
 }
@@ -326,7 +337,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
   final double? maximumTemperature;
   final double? minimumInputTemperature;
   final double? maximumInputTemperature;
-  final SpentFluidSpecification? spentFluid;
+  final _JsonSpentFluidSpecification? spentFluid;
 
   FluidEnergySource._({
     required double? effectivity,
@@ -349,7 +360,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
   factory FluidEnergySource.fromJson(Map json) {
     Map? spentFluidJson = json['spent_fluid'];
     var spentFluid = spentFluidJson != null
-        ? SpentFluidSpecification.fromJson(spentFluidJson)
+        ? _JsonSpentFluidSpecification.fromJson(spentFluidJson)
         : null;
 
     return FluidEnergySource._(

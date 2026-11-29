@@ -1,10 +1,10 @@
 part of 'data_dump.dart';
 
-class QualityJson extends PrototypeWithIconJson {
+class Quality extends PrototypeWithIcon {
+  // Json fields
   final bool drawSpriteByDefault;
   final int level;
 
-  final String? next;
   final double nextProbability;
   final double chainProbability;
 
@@ -32,9 +32,12 @@ class QualityJson extends PrototypeWithIconJson {
   final int miningDrillModuleSlotsBonus;
   final int labModuleSlotsBonus;
 
+  // Hidden json fields
+  final String? _jsonNext;
+
   // defaultMultiplier does have a default value
   // but given how many other fields depend on it, best to calculate it first
-  QualityJson._({
+  Quality._({
     required super.database,
     required super.name,
     required super.type,
@@ -44,7 +47,7 @@ class QualityJson extends PrototypeWithIconJson {
     required super.icon,
     required this.drawSpriteByDefault,
     required this.level,
-    required this.next,
+    required this._jsonNext,
     required double? nextProbability,
     required double? chainProbability,
     required double? previousProbability,
@@ -106,12 +109,12 @@ class QualityJson extends PrototypeWithIconJson {
        labModuleSlotsBonus = labModuleSlotBonus ?? level,
        super._();
 
-  factory QualityJson.fromJson(Database database, Map json) {
+  factory Quality.fromJson(Database database, Map json) {
     int level = json['level'];
     var defaultMultiplier =
         json['default_multiplier']?.toDouble() ?? 1.0 + (0.3 * level);
 
-    return QualityJson._(
+    return Quality._(
       database: database,
       name: json['name'],
       type: json['type'],
@@ -121,7 +124,7 @@ class QualityJson extends PrototypeWithIconJson {
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
       drawSpriteByDefault: json['draw_sprite_by_default'] ?? true,
       level: level,
-      next: json['next'],
+      jsonNext: json['next'],
       nextProbability: json['next_probability']?.toDouble(),
       chainProbability: json['chain_probability']?.toDouble(),
       previousProbability: json['previous_probability']?.toDouble(),

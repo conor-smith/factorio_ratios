@@ -1,9 +1,10 @@
 part of 'data_dump.dart';
 
-class SurfaceJson extends PrototypeWithIconJson {
+class Surface extends PrototypeWithIcon {
+  // Json fields
   final Map<String, double>? surfaceProperties;
 
-  SurfaceJson._({
+  Surface._({
     required super.database,
     required super.name,
     required super.type,
@@ -15,7 +16,7 @@ class SurfaceJson extends PrototypeWithIconJson {
   }) : surfaceProperties = _unmodifiableOrNullMap(surfaceProperties),
        super._();
 
-  SurfaceJson.fromJson(Database database, Map json)
+  Surface.fromJson(Database database, Map json)
     : this._(
         database: database,
         name: json['name'],

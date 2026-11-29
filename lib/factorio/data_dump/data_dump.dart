@@ -12,20 +12,30 @@ part 'subgroup.dart';
 part 'surface.dart';
 part 'technology.dart';
 
-abstract class PrototypeJson implements AbstractPrototype {
+const Map<String, double> _multipliers = {
+  "k": 1.0e3,
+  "M": 1.0e6,
+  "G": 1.0e9,
+  "T": 1.0e12,
+  "P": 1.0e15,
+  "E": 1.0e18,
+  "Z": 1.0e21,
+  "Y": 1.0e24,
+  "R": 1.0e27,
+  "Q": 1.0e30,
+};
+
+abstract class Prototype {
   final Database _database;
 
-  @override
   final String name;
-  @override
   final String type;
-  @override
   final String order;
 
   final dynamic localisedName;
   final String? subgroupName;
 
-  PrototypeJson._({
+  Prototype._({
     required this._database,
     required this.name,
     required this.type,
@@ -40,10 +50,10 @@ abstract class PrototypeJson implements AbstractPrototype {
 }
 
 // Not technically a factorio type, but helpful for this use case
-abstract class PrototypeWithIconJson extends PrototypeJson {
+abstract class PrototypeWithIcon extends Prototype {
   final Icon? icon;
 
-  PrototypeWithIconJson._({
+  PrototypeWithIcon._({
     required super.database,
     required super.name,
     required super.type,
@@ -54,25 +64,28 @@ abstract class PrototypeWithIconJson extends PrototypeJson {
   }) : super._();
 }
 
-class SpentFluidSpecification {
+class _JsonSpentFluidSpecification {
   final String name;
   final double amount;
   final double temperature;
 
-  SpentFluidSpecification._({
+  _JsonSpentFluidSpecification._({
     required this.name,
     required double? amount,
     required double? temperature,
   }) : amount = amount ?? 1,
        temperature = temperature ?? 0;
 
-  factory SpentFluidSpecification.fromJson(Map json) =>
-      SpentFluidSpecification._(
+  factory _JsonSpentFluidSpecification.fromJson(Map json) =>
+      _JsonSpentFluidSpecification._(
         name: json['name'],
         amount: json['amount']?.toDouble(),
         temperature: json['temperature']?.toDouble(),
       );
 }
+
+// TODO
+class SpentFluidSpecification {}
 
 List<T>? _unmodifiableOrNullList<T>(Iterable<T>? list) =>
     list != null ? List.unmodifiableOf(list) : null;
@@ -94,4 +107,22 @@ dynamic _unmodifiableLocalisedString(dynamic localisedString) {
   }
 
   return localisedString;
+}
+
+double? _convertStringToEnergy(String? energyUsage) {
+  if (energyUsage == null) {
+    return null;
+  }
+
+  String multiplier = energyUsage.substring(
+    energyUsage.length - 2,
+    energyUsage.length - 1,
+  );
+
+  if (_multipliers.containsKey(multiplier)) {
+    return double.parse(energyUsage.substring(0, energyUsage.length - 2)) *
+        _multipliers[multiplier]!;
+  } else {
+    return double.parse(energyUsage.substring(0, energyUsage.length - 1));
+  }
 }

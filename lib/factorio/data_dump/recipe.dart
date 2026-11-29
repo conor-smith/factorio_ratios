@@ -1,12 +1,8 @@
 part of 'data_dump.dart';
 
-class RecipeJson extends PrototypeWithIconJson {
+class Recipe extends PrototypeWithIcon {
+  // Json fields
   final List<String> categories;
-
-  final List<RecipeIngredientJson> ingredients;
-  final List<RecipeProductJson> results;
-
-  final String? mainProduct;
 
   final double energyRequired;
   final double emissionsMultiplier;
@@ -23,11 +19,17 @@ class RecipeJson extends PrototypeWithIconJson {
   final bool allowPollution;
   final bool allowQuality;
 
-  final List<String>? allowedModuleCategories;
-
   final bool canSetQuality;
 
-  RecipeJson._({
+  // Hidden json fields
+  final List<_JsonRecipeIngredient> _jsonIngredients;
+  final List<_JsonRecipeProduct> _jsonResults;
+
+  final List<String>? _jsonAllowedModuleCategories;
+
+  final String? _jsonMainProduct;
+
+  Recipe._({
     required super.database,
     required super.name,
     required super.type,
@@ -36,9 +38,9 @@ class RecipeJson extends PrototypeWithIconJson {
     required super.localisedName,
     required super.icon,
     required List<String>? categories,
-    required Iterable<RecipeIngredientJson> ingredients,
-    required Iterable<RecipeProductJson> results,
-    required this.mainProduct,
+    required Iterable<_JsonRecipeIngredient> jsonIngredients,
+    required Iterable<_JsonRecipeProduct> jsonResults,
+    required this._jsonMainProduct,
     required double? energyRequired,
     required double? emissionsMultiplier,
     required double? maximumProductivity,
@@ -50,11 +52,11 @@ class RecipeJson extends PrototypeWithIconJson {
     required bool? allowProductivity,
     required bool? allowPollution,
     required bool? allowQuality,
-    required Iterable<String>? allowedModuleCategories,
+    required Iterable<String>? jsonAllowedModuleCategories,
     required bool? canSetQuality,
   }) : categories = _unmodifiableOrNullList(categories) ?? const ['crafting'],
-       ingredients = List.unmodifiableOf(ingredients),
-       results = List.unmodifiableOf(results),
+       _jsonIngredients = List.unmodifiableOf(jsonIngredients),
+       _jsonResults = List.unmodifiableOf(jsonResults),
        energyRequired = energyRequired ?? 0.5,
        emissionsMultiplier = emissionsMultiplier ?? 1,
        maximumProductivity = maximumProductivity ?? 3,
@@ -66,30 +68,30 @@ class RecipeJson extends PrototypeWithIconJson {
        allowProductivity = allowProductivity ?? false,
        allowPollution = allowPollution ?? true,
        allowQuality = allowQuality ?? true,
-       allowedModuleCategories = _unmodifiableOrNullList(
-         allowedModuleCategories,
+       _jsonAllowedModuleCategories = _unmodifiableOrNullList(
+         jsonAllowedModuleCategories,
        ),
        canSetQuality = canSetQuality ?? true,
        super._();
 
-  factory RecipeJson.fromJson(Database database, Map json) {
+  factory Recipe.fromJson(Database database, Map json) {
     // Empty ingredients are serialised as "{}" in json rather than null or "[]"
     // As such, a factory method is needed
-    late Iterable<RecipeIngredientJson> ingredients;
+    late Iterable<_JsonRecipeIngredient> ingredients;
     var rawIngredients = json['ingredients'];
     if (rawIngredients is List) {
       ingredients = rawIngredients.map(
-        (ingredientJson) => RecipeIngredientJson.fromJson(ingredientJson),
+        (ingredientJson) => _JsonRecipeIngredient.fromJson(ingredientJson),
       );
     } else {
       ingredients = const [];
     }
 
-    late Iterable<RecipeProductJson> results;
+    late Iterable<_JsonRecipeProduct> results;
     var rawResults = json['results'];
     if (rawResults is List) {
       results = rawResults.map(
-        (resultJson) => RecipeProductJson.fromJson(resultJson),
+        (resultJson) => _JsonRecipeProduct.fromJson(resultJson),
       );
     } else {
       results = const [];
@@ -100,7 +102,7 @@ class RecipeJson extends PrototypeWithIconJson {
           (scJson) => SurfaceCondition.fromJson(scJson),
         );
 
-    return RecipeJson._(
+    return Recipe._(
       database: database,
       name: json['name'],
       type: json['type'],
@@ -108,7 +110,7 @@ class RecipeJson extends PrototypeWithIconJson {
       subgroupName: json['subgroup'],
       localisedName: json['localised_name'],
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
-      mainProduct: json['main_product'],
+      jsonMainProduct: json['main_product'],
       categories: json['categories']?.cast<String>(),
       energyRequired: json['energy_required']?.toDouble(),
       maximumProductivity: json['maximum_productivity']?.toDouble(),
@@ -120,44 +122,44 @@ class RecipeJson extends PrototypeWithIconJson {
       allowPollution: json['allow_pollution'],
       allowQuality: json['allow_quality'],
       canSetQuality: json['can_set_quality'],
-      ingredients: ingredients,
-      results: results,
+      jsonIngredients: ingredients,
+      jsonResults: results,
       surfaceConditions: surfaceConditions,
       hideFromStats: json['hide_from_stats'],
-      allowedModuleCategories: json['allowed_module_categories'],
+      jsonAllowedModuleCategories: json['allowed_module_categories'],
     );
   }
 }
 
-abstract class RecipeIngredientJson {
+abstract class _JsonRecipeIngredient {
   final String name;
   final String type;
   final double amount;
   final double ignoredByStats;
 
-  RecipeIngredientJson._({
+  _JsonRecipeIngredient._({
     required this.name,
     required this.type,
     required this.amount,
     required double? ignoredByStats,
   }) : ignoredByStats = ignoredByStats ?? 0;
 
-  factory RecipeIngredientJson.fromJson(Map json) => switch (json['type']) {
-    'item' => RecipeItemIngredientJson.fromJson(json),
-    'fluid' => RecipeFluidIngredientJson.fromJson(json),
+  factory _JsonRecipeIngredient.fromJson(Map json) => switch (json['type']) {
+    'item' => _JsonRecipeItemIngredient.fromJson(json),
+    'fluid' => _JsonRecipeFluidIngredient.fromJson(json),
     _ => throw FactorioException(
       'Unrecognised ingredient type: ${json['type']}',
     ),
   };
 }
 
-class RecipeItemIngredientJson extends RecipeIngredientJson {
+class _JsonRecipeItemIngredient extends _JsonRecipeIngredient {
   final String? qualityMin;
   final String? qualityMax;
   final int qualityChange;
   final double spoilWeight;
 
-  RecipeItemIngredientJson._({
+  _JsonRecipeItemIngredient._({
     required super.name,
     required super.type,
     required super.amount,
@@ -170,7 +172,7 @@ class RecipeItemIngredientJson extends RecipeIngredientJson {
        spoilWeight = spoilWeight ?? 1,
        super._();
 
-  RecipeItemIngredientJson.fromJson(Map json)
+  _JsonRecipeItemIngredient.fromJson(Map json)
     : this._(
         name: json['name'],
         type: json['type'],
@@ -183,12 +185,12 @@ class RecipeItemIngredientJson extends RecipeIngredientJson {
       );
 }
 
-class RecipeFluidIngredientJson extends RecipeIngredientJson {
+class _JsonRecipeFluidIngredient extends _JsonRecipeIngredient {
   final double? temperature;
   final double? minimumTemperature;
   final double? maximumTemperature;
 
-  RecipeFluidIngredientJson._({
+  _JsonRecipeFluidIngredient._({
     required super.name,
     required super.type,
     required super.amount,
@@ -198,7 +200,7 @@ class RecipeFluidIngredientJson extends RecipeIngredientJson {
     required this.maximumTemperature,
   }) : super._();
 
-  RecipeFluidIngredientJson.fromJson(Map json)
+  _JsonRecipeFluidIngredient.fromJson(Map json)
     : this._(
         name: json['name'],
         type: json['type'],
@@ -210,7 +212,7 @@ class RecipeFluidIngredientJson extends RecipeIngredientJson {
       );
 }
 
-abstract class RecipeProductJson {
+abstract class _JsonRecipeProduct {
   final String name;
   final String type;
 
@@ -224,7 +226,7 @@ abstract class RecipeProductJson {
   final double independentProbability;
   final SharedProbability sharedProbability;
 
-  RecipeProductJson._({
+  _JsonRecipeProduct._({
     required this.name,
     required this.type,
     required this.amount,
@@ -240,14 +242,14 @@ abstract class RecipeProductJson {
        sharedProbability =
            sharedProbability ?? const SharedProbability._(min: 0, max: 1);
 
-  factory RecipeProductJson.fromJson(Map json) => switch (json['type']) {
-    'item' => RecipeItemProductJson.fromJson(json),
-    'fluid' => RecipeFluidProductJson.fromJson(json),
+  factory _JsonRecipeProduct.fromJson(Map json) => switch (json['type']) {
+    'item' => _JsonRecipeItemProduct.fromJson(json),
+    'fluid' => _JsonRecipeFluidProduct.fromJson(json),
     _ => throw FactorioException('Unrecognised product type: ${json['type']}'),
   };
 }
 
-class RecipeItemProductJson extends RecipeProductJson {
+class _JsonRecipeItemProduct extends _JsonRecipeProduct {
   final double extraCountFraction;
   final double percentSpoiled;
   final bool alwaysFresh;
@@ -258,7 +260,7 @@ class RecipeItemProductJson extends RecipeProductJson {
   final int qualityChange;
   final bool affectedByQuality;
 
-  RecipeItemProductJson._({
+  _JsonRecipeItemProduct._({
     required super.name,
     required super.type,
     required super.amount,
@@ -284,7 +286,7 @@ class RecipeItemProductJson extends RecipeProductJson {
        affectedByQuality = affectedByQuality ?? true,
        super._();
 
-  RecipeItemProductJson.fromJson(Map json)
+  _JsonRecipeItemProduct.fromJson(Map json)
     : this._(
         name: json['name'],
         type: json['type'],
@@ -308,10 +310,10 @@ class RecipeItemProductJson extends RecipeProductJson {
       );
 }
 
-class RecipeFluidProductJson extends RecipeProductJson {
+class _JsonRecipeFluidProduct extends _JsonRecipeProduct {
   final double? temperature;
 
-  RecipeFluidProductJson._({
+  _JsonRecipeFluidProduct._({
     required super.name,
     required super.type,
     required super.amount,
@@ -324,7 +326,7 @@ class RecipeFluidProductJson extends RecipeProductJson {
     required this.temperature,
   }) : super._();
 
-  RecipeFluidProductJson.fromJson(Map json)
+  _JsonRecipeFluidProduct.fromJson(Map json)
     : this._(
         name: json['name'],
         type: json['type'],

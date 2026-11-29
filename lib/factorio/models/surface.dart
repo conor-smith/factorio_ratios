@@ -1,8 +1,8 @@
-part of 'models.dart';
+// part of 'models.dart';
 
-class Surface extends PrototypeWithIcon {
-  @override
-  final SurfaceJson internalJson;
+// class Surface extends PrototypeWithIcon {
+//   @override
+//   final SurfaceJson internalJson;
 
-  Surface({required super.database, required this.internalJson});
-}
+//   Surface({required super.database, required this.internalJson});
+// }

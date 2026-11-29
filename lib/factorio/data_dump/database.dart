@@ -1,15 +1,15 @@
 part of 'data_dump.dart';
 
 class Database {
-  late final Map<String, SolidItemJson> solidItems;
-  late final Map<String, FluidJson> fluids;
-  late final Map<String, RecipeJson> recipes;
-  late final Map<String, CraftingMachineJson> craftingMachines;
-  late final Map<String, ItemGroupJson> groups;
-  late final Map<String, ItemSubgroupJson> subgroups;
-  late final Map<String, QualityJson> qualities;
-  late final Map<String, SurfaceJson> surfaces;
-  late final Map<String, TechnologyJson> technologies;
+  late final Map<String, SolidItem> solidItems;
+  late final Map<String, Fluid> fluids;
+  late final Map<String, Recipe> recipes;
+  late final Map<String, CraftingMachine> craftingMachines;
+  late final Map<String, ItemGroup> groups;
+  late final Map<String, ItemSubgroup> subgroups;
+  late final Map<String, Quality> qualities;
+  late final Map<String, Surface> surfaces;
+  late final Map<String, Technology> technologies;
 
   Database.fromJson(Map dataDumpJson) {
     solidItems = _deserialisePrototypes(dataDumpJson, const [
@@ -29,34 +29,34 @@ class Database {
       'deconstruction-item',
       'upgrade-item',
       'selection-tool',
-    ], (json) => SolidItemJson.fromJson(this, json));
+    ], (json) => SolidItem.fromJson(this, json));
     fluids = _deserialisePrototypes(dataDumpJson, const [
       'fluid',
-    ], (json) => FluidJson.fromJson(this, json));
+    ], (json) => Fluid.fromJson(this, json));
     recipes = _deserialisePrototypes(dataDumpJson, const [
       'recipe',
-    ], (json) => RecipeJson.fromJson(this, json));
+    ], (json) => Recipe.fromJson(this, json));
     craftingMachines = _deserialisePrototypes(dataDumpJson, const [
       'assembling-machine',
       'rocket-silo',
       'furnace',
-    ], (json) => CraftingMachineJson.fromJson(this, json));
+    ], (json) => CraftingMachine.fromJson(this, json));
     groups = _deserialisePrototypes(dataDumpJson, const [
       'item-group',
-    ], (json) => ItemGroupJson.fromJson(this, json));
+    ], (json) => ItemGroup.fromJson(this, json));
     subgroups = _deserialisePrototypes(dataDumpJson, const [
       'item-subgroup',
-    ], (json) => ItemSubgroupJson.fromJson(this, json));
+    ], (json) => ItemSubgroup.fromJson(this, json));
     qualities = _deserialisePrototypes(dataDumpJson, const [
       'quality',
-    ], (json) => QualityJson.fromJson(this, json));
+    ], (json) => Quality.fromJson(this, json));
     surfaces = _deserialisePrototypes(dataDumpJson, const [
       'planet',
       'surface',
-    ], (json) => SurfaceJson.fromJson(this, json));
+    ], (json) => Surface.fromJson(this, json));
     technologies = _deserialisePrototypes(dataDumpJson, const [
       'technology',
-    ], (json) => TechnologyJson.fromJson(this, json));
+    ], (json) => Technology.fromJson(this, json));
   }
 }
 

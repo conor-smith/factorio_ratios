@@ -1,9 +1,10 @@
 part of 'data_dump.dart';
 
-class TechnologyJson extends PrototypeWithIconJson {
+class Technology extends PrototypeWithIcon {
+  // Json fields
   final List<Modifier>? effects;
 
-  TechnologyJson._({
+  Technology._({
     required super.database,
     required super.name,
     required super.type,
@@ -15,13 +16,13 @@ class TechnologyJson extends PrototypeWithIconJson {
   }) : effects = _unmodifiableOrNullList(effects),
        super._();
 
-  factory TechnologyJson.fromJson(Database database, Map json) {
+  factory Technology.fromJson(Database database, Map json) {
     List? rawModifiers = json['modifiers'];
     var modifiers = rawModifiers?.map(
       (modifierJson) => Modifier.fromJson(modifierJson),
     );
 
-    return TechnologyJson._(
+    return Technology._(
       database: database,
       name: json['name'],
       type: json['type'],

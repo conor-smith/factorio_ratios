@@ -1,9 +1,10 @@
 part of 'data_dump.dart';
 
-class ItemSubgroupJson extends PrototypeJson {
+class ItemSubgroup extends Prototype {
+  // Json fields
   final String group;
 
-  ItemSubgroupJson._({
+  ItemSubgroup._({
     required super.database,
     required super.name,
     required super.type,
@@ -11,7 +12,7 @@ class ItemSubgroupJson extends PrototypeJson {
     required this.group,
   }) : super._(localisedName: null, subgroupName: null);
 
-  ItemSubgroupJson.fromJson(Database database, Map json)
+  ItemSubgroup.fromJson(Database database, Map json)
     : this._(
         database: database,
         name: json['name'],

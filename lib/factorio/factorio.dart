@@ -1,9 +1,3 @@
-abstract class AbstractPrototype {
-  String get name;
-  String get type;
-  String get order;
-}
-
 class FactorioException implements Exception {
   final String message;
   final Object? cause;
