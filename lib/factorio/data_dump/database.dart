@@ -127,8 +127,8 @@ class Database {
 
     craftingCategoriesToMachines = Map.unmodifiableOf(craftingCatsToMachines);
     craftingCategoriesToRecipes = Map.unmodifiableOf(craftingCatsToRecipes);
-    fuelCategoriesToMachines = Map.unmodifiableOf(fuelCategoriesToMachines);
-    fuelCategoriesToItems = Map.unmodifiableOf(fuelCategoriesToItems);
+    fuelCategoriesToMachines = Map.unmodifiableOf(fuelCatsToMachines);
+    fuelCategoriesToItems = Map.unmodifiableOf(fuelCatsToItems);
   }
 
   Item? getItem(String name) => solidItems[name] ?? fluids[name];
