@@ -11,10 +11,11 @@ class CraftingMachine extends PrototypeWithIcon {
   final bool qualityAffectsModuleSlots;
 
   final List<String> allowedEffects;
-  final List<String>? allowedModuleCategories;
 
   // Hidden json fields
   final String _jsonEnergyUsage;
+
+  final List<String>? _jsonAllowedModuleCategories;
 
   final Map<String, double>? _jsonCraftingSpeedQualityMultiplier;
   final Map<String, int>? _jsonModuleSlotsQualityBonus;
@@ -23,13 +24,29 @@ class CraftingMachine extends PrototypeWithIcon {
   // Calculated fields
   final double energyUsage;
 
+  // Late fields
+  late final Set<String> allowedModuleCategories =
+      _getAllowedModuleCategories();
+
+  late final Map<Quality, double> craftingSpeedQualityMultiplier =
+      _getQualityMap(_jsonCraftingSpeedQualityMultiplier);
+  late final Map<Quality, int> moduleSlotsQualityBonus = _getQualityMap(
+    _jsonModuleSlotsQualityBonus,
+  );
+  late final Map<Quality, double> energyUsageQualityMultiplier = _getQualityMap(
+    _jsonEnergyUsageQualityMultiplier,
+  );
+
+  late final SpentFluidSpecification? energySourceSpentFluid =
+      _getEnergySourceSpentFluid();
+
   CraftingMachine._({
     required super.database,
     required super.name,
     required super.type,
     required super.order,
     required super.localisedName,
-    required super.subgroupName,
+    required super.jsonSubgroup,
     required super.icon,
     required bool? qualityAffectsEnergyUsage,
     required this._jsonEnergyUsage,
@@ -50,7 +67,7 @@ class CraftingMachine extends PrototypeWithIcon {
        moduleSlots = moduleSlots ?? 0,
        qualityAffectsModuleSlots = qualityAffectsModuleSlots ?? false,
        allowedEffects = _unmodifiableOrNullList(allowedEffects) ?? const [],
-       allowedModuleCategories = _unmodifiableOrNullList(
+       _jsonAllowedModuleCategories = _unmodifiableOrNullList(
          allowedModuleCategories,
        ),
        _jsonCraftingSpeedQualityMultiplier = _unmodifiableOrNullMap(
@@ -99,7 +116,7 @@ class CraftingMachine extends PrototypeWithIcon {
       name: json['name'],
       type: json['type'],
       order: json['order'],
-      subgroupName: json['subgroup'],
+      jsonSubgroup: json['subgroup'],
       localisedName: json['localised_name'],
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
       craftingSpeed: json['crafting_speed'].toDouble(),
@@ -119,9 +136,33 @@ class CraftingMachine extends PrototypeWithIcon {
       energyUsage: energyUsage,
     );
   }
+
+  Set<String> _getAllowedModuleCategories() =>
+      _jsonAllowedModuleCategories != null
+      ? Set.unmodifiable(_jsonAllowedModuleCategories)
+      : _database.allModuleCategories;
+
+  Map<Quality, T> _getQualityMap<T>(Map<String, T>? qualityNameMap) =>
+      Map.unmodifiableOf(
+        (qualityNameMap ?? const {}).map(
+          (qualityName, value) =>
+              MapEntry(_database.qualities[qualityName]!, value),
+        ),
+      );
+
+  SpentFluidSpecification? _getEnergySourceSpentFluid() {
+    var source = energySource;
+
+    if (source is FluidEnergySource && source._jsonSpentFluid != null) {
+      return SpentFluidSpecification._(_database, source._jsonSpentFluid);
+    } else {
+      return null;
+    }
+  }
 }
 
 class EffectReceiver {
+  // Json fields
   final BaseEffect? baseEffect;
   final bool usesModuleEffects;
   final bool usesBeaconEffects;
@@ -203,6 +244,7 @@ class EffectReceiver {
 }
 
 class BaseEffect {
+  // Json fields
   final double? consumption;
   final double? speed;
   final double? productivity;
@@ -228,6 +270,7 @@ class BaseEffect {
 }
 
 class EffectValueRange {
+  // Json fields
   final double? low;
   final double? high;
 
@@ -238,6 +281,7 @@ class EffectValueRange {
 }
 
 abstract class CraftingMachineEnergySource {
+  // Json fields
   EnergySourceType get type;
   final Map<String, double>? emissionsPerMinute;
 
@@ -275,6 +319,7 @@ enum EnergySourceType {
 }
 
 class ElectricEnergySource extends CraftingMachineEnergySource {
+  // Json fields
   @override
   EnergySourceType get type => EnergySourceType.electric;
 
@@ -293,6 +338,7 @@ class ElectricEnergySource extends CraftingMachineEnergySource {
 }
 
 class BurnerEnergySource extends CraftingMachineEnergySource {
+  // Json fields
   @override
   EnergySourceType get type => EnergySourceType.burner;
 
@@ -325,6 +371,7 @@ class BurnerEnergySource extends CraftingMachineEnergySource {
 }
 
 class FluidEnergySource extends CraftingMachineEnergySource {
+  // Json fields
   @override
   EnergySourceType get type => EnergySourceType.fluid;
 
@@ -337,7 +384,9 @@ class FluidEnergySource extends CraftingMachineEnergySource {
   final double? maximumTemperature;
   final double? minimumInputTemperature;
   final double? maximumInputTemperature;
-  final _JsonSpentFluidSpecification? spentFluid;
+
+  // Hidden json fields
+  final _JsonSpentFluidSpecification? _jsonSpentFluid;
 
   FluidEnergySource._({
     required double? effectivity,
@@ -349,7 +398,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
     required this.maximumTemperature,
     required this.minimumInputTemperature,
     required this.maximumInputTemperature,
-    required this.spentFluid,
+    required this._jsonSpentFluid,
     required super.emissionsPerMinute,
   }) : effectivity = effectivity ?? 1,
        burnsFluid = burnsFluid ?? false,
@@ -373,13 +422,14 @@ class FluidEnergySource extends CraftingMachineEnergySource {
       maximumTemperature: json['maximum_temperature']?.toDouble(),
       minimumInputTemperature: json['minimum_input_temperature']?.toDouble(),
       maximumInputTemperature: json['maximum_input_temperature']?.toDouble(),
-      spentFluid: spentFluid,
+      jsonSpentFluid: spentFluid,
       emissionsPerMinute: _parseStringDoubleMap(json['emissions_per_minute']),
     );
   }
 }
 
 class HeatEnergySource extends CraftingMachineEnergySource {
+  // Json fields
   @override
   EnergySourceType get type => EnergySourceType.heat;
 
@@ -409,6 +459,7 @@ class HeatEnergySource extends CraftingMachineEnergySource {
 }
 
 class VoidEnergySource extends CraftingMachineEnergySource {
+  // Jsoj fields
   @override
   EnergySourceType get type => EnergySourceType.fVoid;
 

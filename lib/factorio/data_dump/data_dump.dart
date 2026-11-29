@@ -25,15 +25,22 @@ const Map<String, double> _multipliers = {
   "Q": 1.0e30,
 };
 
-abstract class Prototype {
+abstract class Prototype implements Comparable<Prototype> {
   final Database _database;
+
+  // Json fields
 
   final String name;
   final String type;
   final String order;
 
   final dynamic localisedName;
-  final String? subgroupName;
+
+  // Hidden json fields
+  final String? _jsonSubgroup;
+
+  // Late fields
+  late final ItemSubgroup? subgroup = _getSubgroup();
 
   Prototype._({
     required this._database,
@@ -41,9 +48,22 @@ abstract class Prototype {
     required this.type,
     required String? order,
     required dynamic localisedName,
-    required this.subgroupName,
+    required this._jsonSubgroup,
   }) : order = order ?? '',
        localisedName = _unmodifiableLocalisedString(localisedName);
+
+  ItemSubgroup? _getSubgroup() => _database.subgroups[_jsonSubgroup];
+
+  @override
+  int compareTo(Prototype other) {
+    var orderCompare = order.compareTo(other.order);
+
+    if (orderCompare == 0) {
+      return name.compareTo(name);
+    } else {
+      return orderCompare;
+    }
+  }
 
   @override
   String toString() => name;
@@ -59,12 +79,13 @@ abstract class PrototypeWithIcon extends Prototype {
     required super.type,
     required super.order,
     required super.localisedName,
-    required super.subgroupName,
+    required super.jsonSubgroup,
     required this.icon,
   }) : super._();
 }
 
 class _JsonSpentFluidSpecification {
+  // Json fields
   final String name;
   final double amount;
   final double temperature;
@@ -85,7 +106,12 @@ class _JsonSpentFluidSpecification {
 }
 
 // TODO
-class SpentFluidSpecification {}
+class SpentFluidSpecification {
+  SpentFluidSpecification._(
+    Database database,
+    _JsonSpentFluidSpecification jsonSpec,
+  );
+}
 
 List<T>? _unmodifiableOrNullList<T>(Iterable<T>? list) =>
     list != null ? List.unmodifiableOf(list) : null;

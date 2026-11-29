@@ -35,6 +35,10 @@ class Quality extends PrototypeWithIcon {
   // Hidden json fields
   final String? _jsonNext;
 
+  // Late fields
+  late final Quality? next = _getNext();
+  late final Quality? previous = _getPrevious();
+
   // defaultMultiplier does have a default value
   // but given how many other fields depend on it, best to calculate it first
   Quality._({
@@ -42,7 +46,7 @@ class Quality extends PrototypeWithIcon {
     required super.name,
     required super.type,
     required super.order,
-    required super.subgroupName,
+    required super.jsonSubgroup,
     required super.localisedName,
     required super.icon,
     required this.drawSpriteByDefault,
@@ -119,7 +123,7 @@ class Quality extends PrototypeWithIcon {
       name: json['name'],
       type: json['type'],
       order: json['order'],
-      subgroupName: json['subgroup'],
+      jsonSubgroup: json['subgroup'],
       localisedName: json['localised_name'],
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
       drawSpriteByDefault: json['draw_sprite_by_default'] ?? true,
@@ -162,4 +166,9 @@ class Quality extends PrototypeWithIcon {
       labModuleSlotBonus: json['lab_module_slots_bonus'],
     );
   }
+
+  Quality? _getNext() => _database.qualities[_jsonNext];
+  Quality? _getPrevious() => _database.qualities.values
+      .where((quality) => quality.next == this)
+      .firstOrNull;
 }

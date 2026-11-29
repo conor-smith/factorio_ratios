@@ -39,6 +39,7 @@ class Icon {
 }
 
 class IconData {
+  // Json fields
   final String icon;
   final double iconSize;
   final Colour tint;
@@ -110,6 +111,7 @@ class IconData {
 }
 
 class Colour {
+  // Json fields
   final double r;
   final double g;
   final double b;
@@ -159,6 +161,7 @@ class Colour {
 }
 
 class Vector {
+  // Json fields
   final double x;
   final double y;
 

@@ -8,7 +8,7 @@ class ItemGroup extends PrototypeWithIcon {
     required super.order,
     required super.localisedName,
     required super.icon,
-  }) : super._(subgroupName: null);
+  }) : super._(jsonSubgroup: null);
 
   ItemGroup.fromJson(Database database, Map json)
     : this._(
@@ -19,4 +19,7 @@ class ItemGroup extends PrototypeWithIcon {
         localisedName: json['localised_name'],
         icon: Icon.fromTopLevelJson(json, ExpectedIconSize.itemGroup),
       );
+
+  @override
+  ItemSubgroup? _getSubgroup() => null;
 }

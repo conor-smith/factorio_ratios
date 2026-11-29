@@ -11,6 +11,9 @@ class Database {
   late final Map<String, Surface> surfaces;
   late final Map<String, Technology> technologies;
 
+  // TODO
+  late final Set<String> allModuleCategories = throw UnimplementedError();
+
   Database.fromJson(Map dataDumpJson) {
     solidItems = _deserialisePrototypes(dataDumpJson, const [
       'item',
@@ -58,6 +61,8 @@ class Database {
       'technology',
     ], (json) => Technology.fromJson(this, json));
   }
+
+  Item? getItem(String name) => solidItems[name] ?? fluids[name];
 }
 
 Map<String, T> _deserialisePrototypes<T>(

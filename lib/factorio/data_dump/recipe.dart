@@ -29,12 +29,34 @@ class Recipe extends PrototypeWithIcon {
 
   final String? _jsonMainProduct;
 
+  // Late fields
+  late final Item? mainProduct = _getMainProduct();
+
+  late final List<RecipeIngredient> ingredients = _getIngredients();
+  late final List<RecipeProduct> results = _getResults();
+
+  late final Set<String> allowedModuleCategories =
+      _getAllowedModuleCategories();
+
+  // Fields overridden by main product if null or empty in json
+  @override
+  String get order => super.order == '' && mainProduct != null
+      ? mainProduct!.order
+      : super.order;
+  @override
+  ItemSubgroup? get subgroup => super.subgroup ?? mainProduct?.subgroup;
+  @override
+  dynamic get localisedName =>
+      super.localisedName ?? mainProduct?.localisedName;
+  @override
+  Icon? get icon => super.icon ?? mainProduct?.icon;
+
   Recipe._({
     required super.database,
     required super.name,
     required super.type,
     required super.order,
-    required super.subgroupName,
+    required super.jsonSubgroup,
     required super.localisedName,
     required super.icon,
     required List<String>? categories,
@@ -107,7 +129,7 @@ class Recipe extends PrototypeWithIcon {
       name: json['name'],
       type: json['type'],
       order: json['order'],
-      subgroupName: json['subgroup'],
+      jsonSubgroup: json['subgroup'],
       localisedName: json['localised_name'],
       icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
       jsonMainProduct: json['main_product'],
@@ -129,9 +151,32 @@ class Recipe extends PrototypeWithIcon {
       jsonAllowedModuleCategories: json['allowed_module_categories'],
     );
   }
+
+  List<RecipeIngredient> _getIngredients() => List.unmodifiableOf(
+    _jsonIngredients.map((json) => RecipeIngredient._(_database, json)),
+  );
+  List<RecipeProduct> _getResults() => List.unmodifiableOf(
+    _jsonResults.map((json) => RecipeProduct._(_database, json)),
+  );
+
+  Set<String> _getAllowedModuleCategories() =>
+      _jsonAllowedModuleCategories != null
+      ? Set.unmodifiable(_jsonAllowedModuleCategories)
+      : _database.allModuleCategories;
+
+  Item? _getMainProduct() {
+    if (_jsonMainProduct != null) {
+      return _database.getItem(_jsonMainProduct)!;
+    } else if (results.length == 1) {
+      return results.first.item;
+    } else {
+      return null;
+    }
+  }
 }
 
 abstract class _JsonRecipeIngredient {
+  // Json fields
   final String name;
   final String type;
   final double amount;
@@ -154,6 +199,7 @@ abstract class _JsonRecipeIngredient {
 }
 
 class _JsonRecipeItemIngredient extends _JsonRecipeIngredient {
+  // Json fields
   final String? qualityMin;
   final String? qualityMax;
   final int qualityChange;
@@ -186,6 +232,7 @@ class _JsonRecipeItemIngredient extends _JsonRecipeIngredient {
 }
 
 class _JsonRecipeFluidIngredient extends _JsonRecipeIngredient {
+  // Json fields
   final double? temperature;
   final double? minimumTemperature;
   final double? maximumTemperature;
@@ -213,6 +260,7 @@ class _JsonRecipeFluidIngredient extends _JsonRecipeIngredient {
 }
 
 abstract class _JsonRecipeProduct {
+  // Json fields
   final String name;
   final String type;
 
@@ -250,6 +298,7 @@ abstract class _JsonRecipeProduct {
 }
 
 class _JsonRecipeItemProduct extends _JsonRecipeProduct {
+  // Json fields
   final double extraCountFraction;
   final double percentSpoiled;
   final bool alwaysFresh;
@@ -311,6 +360,7 @@ class _JsonRecipeItemProduct extends _JsonRecipeProduct {
 }
 
 class _JsonRecipeFluidProduct extends _JsonRecipeProduct {
+  // Json fields
   final double? temperature;
 
   _JsonRecipeFluidProduct._({
@@ -344,6 +394,7 @@ class _JsonRecipeFluidProduct extends _JsonRecipeProduct {
 }
 
 class SharedProbability {
+  // Json fields
   final double min;
   final double max;
 
@@ -356,6 +407,7 @@ class SharedProbability {
 }
 
 class SurfaceCondition {
+  // Json fields
   final String property;
   final double min;
   final double max;
@@ -372,4 +424,131 @@ class SurfaceCondition {
     min: json['min']?.toDouble(),
     max: json['max']?.toDouble(),
   );
+}
+
+abstract class RecipeIngredient {
+  Item get item;
+  _JsonRecipeIngredient get _json;
+
+  String get type => _json.type;
+  double get amount => _json.amount;
+  double get ignoredByStats => _json.ignoredByStats;
+
+  const RecipeIngredient();
+
+  factory RecipeIngredient._(Database database, _JsonRecipeIngredient json) =>
+      switch (json.type) {
+        'item' => RecipeItemIngredient._(
+          database,
+          json as _JsonRecipeItemIngredient,
+        ),
+        _ => RecipeFluidIngredient._(
+          database,
+          json as _JsonRecipeFluidIngredient,
+        ),
+      };
+}
+
+class RecipeItemIngredient extends RecipeIngredient {
+  @override
+  final SolidItem item;
+  @override
+  final _JsonRecipeItemIngredient _json;
+
+  final Quality? qualityMin;
+  final Quality? qualityMax;
+
+  int get qualityChange => _json.qualityChange;
+  double get spoilWeight => _json.spoilWeight;
+
+  RecipeItemIngredient._(Database database, this._json)
+    : item = database.solidItems[_json.name]!,
+      qualityMin = database.qualities[_json.qualityMin],
+      qualityMax = database.qualities[_json.qualityMax];
+}
+
+class RecipeFluidIngredient extends RecipeIngredient {
+  @override
+  final Fluid item;
+  @override
+  final _JsonRecipeFluidIngredient _json;
+
+  double? get temperature => _json.temperature;
+  double? get minimumTemperature => _json.minimumTemperature;
+  double? get maximumTemperature => _json.maximumTemperature;
+
+  RecipeFluidIngredient._(Database database, this._json)
+    : item = database.fluids[_json.name]!;
+}
+
+abstract class RecipeProduct {
+  Item get item;
+  _JsonRecipeProduct get _json;
+
+  String get type => _json.type;
+
+  double? get amount => _json.amount;
+  double? get amountMin => _json.amountMin;
+  double? get amountMax => _json.amountMax;
+
+  double get ignoredByStats => _json.ignoredByStats;
+  double get ignoredByProductivity => _json.ignoredByProductivity;
+
+  double get independentProbability => _json.independentProbability;
+  SharedProbability get sharedProbability => _json.sharedProbability;
+
+  const RecipeProduct();
+
+  factory RecipeProduct._(Database database, _JsonRecipeProduct json) =>
+      switch (json.type) {
+        'item' => RecipeItemProduct._(database, json as _JsonRecipeItemProduct),
+        _ => RecipeFluidProduct._(database, json as _JsonRecipeFluidProduct),
+      };
+}
+
+class RecipeItemProduct extends RecipeProduct {
+  @override
+  final SolidItem item;
+  @override
+  final _JsonRecipeItemProduct _json;
+
+  final Quality? qualityMin;
+  final Quality? qualityMax;
+
+  double get extraCountFraction => _json.extraCountFraction;
+  double get percentSpoiled => _json.percentSpoiled;
+  bool get alwaysFresh => _json.alwaysFresh;
+  bool get resetFreshnessOnCraft => _json.resetFreshnessOnCraft;
+
+  int get qualityChange => _json.qualityChange;
+  bool get affectedByQuality => _json.affectedByQuality;
+
+  RecipeItemProduct._(Database database, this._json)
+    : item = database.solidItems[_json.name]!,
+      qualityMin = database.qualities[_json.qualityMin],
+      qualityMax = database.qualities[_json.qualityMax];
+}
+
+class RecipeFluidProduct extends RecipeProduct {
+  @override
+  final Fluid item;
+  @override
+  final _JsonRecipeFluidProduct _json;
+
+  final double temperature;
+
+  RecipeFluidProduct._allFields(this.item, this._json, this.temperature);
+
+  factory RecipeFluidProduct._(
+    Database database,
+    _JsonRecipeFluidProduct json,
+  ) {
+    Fluid fluid = database.fluids[json.name]!;
+
+    return RecipeFluidProduct._allFields(
+      fluid,
+      json,
+      json.temperature ?? fluid.defaultTemperature,
+    );
+  }
 }
