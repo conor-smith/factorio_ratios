@@ -5,10 +5,14 @@ abstract class Item extends PrototypeWithIcon {
   final bool hidden;
 
   // Hidden json fields
-  final String _fuelValueString;
+  final String _jsonFuelValue;
 
   // Calculated fields
   final double fuelValue;
+
+  // Late fields
+  late final List<Recipe> producedByCrafting = _getProducedByCrafting();
+  late final List<Recipe> consumedByCrafting = _getConsumedByCrafting();
 
   Item._({
     required super.database,
@@ -19,12 +23,26 @@ abstract class Item extends PrototypeWithIcon {
     required super.jsonSubgroup,
     required super.icon,
     required bool? hidden,
-    required String? fuelValueString,
+    required String? jsonFuelValue,
     required double? fuelValue,
   }) : hidden = hidden ?? false,
-       _fuelValueString = fuelValueString ?? '0J',
+       _jsonFuelValue = jsonFuelValue ?? '0J',
        fuelValue = fuelValue ?? 0,
        super._();
+
+  List<Recipe> _getProducedByCrafting() => List.unmodifiableOf(
+    _database.recipes.values.where(
+      (recipe) =>
+          recipe.results.where((result) => result.item == this).isNotEmpty,
+    ),
+  );
+  List<Recipe> _getConsumedByCrafting() => List.unmodifiableOf(
+    _database.recipes.values.where(
+      (recipe) => recipe.ingredients
+          .where((ingredient) => ingredient.item == this)
+          .isNotEmpty,
+    ),
+  );
 }
 
 class SolidItem extends Item {
@@ -69,6 +87,9 @@ class SolidItem extends Item {
   late final List<RecipeItemProduct> rocketLaunchProducts =
       _getRocketLaunchProducts();
 
+  late final List<SolidItem> producedByBurning = _getProducedByBurning();
+  late final List<SolidItem> producedBySpoiling = _getProducedBySpoiling();
+
   SolidItem._({
     required super.database,
     required super.name,
@@ -78,7 +99,7 @@ class SolidItem extends Item {
     required super.localisedName,
     required super.icon,
     required super.hidden,
-    required super.fuelValueString,
+    required super.jsonFuelValue,
     required this.stackSize,
     required String? jsonPlaceResult,
     required Iterable<String>? fuelCategories,
@@ -140,7 +161,7 @@ class SolidItem extends Item {
       spoilQualityChange: json['spoil_quality_change'],
       spoilTicks: json['spoil_ticks'],
       qualityAffectsSpoilTicks: json['quality_affects_spoil_ticks'],
-      fuelValueString: fuelValueString,
+      jsonFuelValue: fuelValueString,
       fuelEmissionsMultiplier: json['fuel_emissions_multiplier']?.toDouble(),
       jsonWeight: json['weight']?.toDouble(),
       jsonRocketLaunchProducts: rocketLaunchProducts,
@@ -171,6 +192,13 @@ class SolidItem extends Item {
       (product) => RecipeItemProduct._(_database, product),
     ),
   );
+
+  List<SolidItem> _getProducedByBurning() => List.unmodifiableOf(
+    _database.solidItems.values.where((item) => item.burntResult == this),
+  );
+  List<SolidItem> _getProducedBySpoiling() => List.unmodifiableOf(
+    _database.solidItems.values.where((item) => item.spoilResult == this),
+  );
 }
 
 class Fluid extends Item {
@@ -186,6 +214,9 @@ class Fluid extends Item {
   // Late fields
   late final SpentFluidSpecification? spentFluid = _getSpentFluid();
 
+  late final List<Fluid> producedBySpending = _getProducedBySpending();
+  late final List<CraftingMachine> producedByFueling = _getProducedByFueling();
+
   Fluid._({
     required super.database,
     required super.name,
@@ -194,7 +225,7 @@ class Fluid extends Item {
     required super.jsonSubgroup,
     required super.localisedName,
     required super.icon,
-    required super.fuelValueString,
+    required super.jsonFuelValue,
     required super.hidden,
     required this.defaultTemperature,
     required double? maxTemperature,
@@ -228,7 +259,7 @@ class Fluid extends Item {
       defaultTemperature: json['default_temperature'].toDouble(),
       maxTemperature: json['max_temperature']?.toDouble(),
       heatCapacity: json['heat_capacity'],
-      fuelValueString: fuelValueString,
+      jsonFuelValue: fuelValueString,
       emissionsMultiplier: json['emissions_multiplier']?.toDouble(),
       jsonSpentFluid: spentFluid,
       fuelValue: fuelValue,
@@ -238,4 +269,14 @@ class Fluid extends Item {
   SpentFluidSpecification? _getSpentFluid() => _jsonSpentFluid != null
       ? SpentFluidSpecification._(_database, _jsonSpentFluid)
       : null;
+
+  List<Fluid> _getProducedBySpending() => List.unmodifiableOf(
+    _database.fluids.values.where((fluid) => fluid.spentFluid?.fluid == this),
+  );
+
+  List<CraftingMachine> _getProducedByFueling() => List.unmodifiableOf(
+    _database.craftingMachines.values.where(
+      (machine) => machine.fluidEnergySourceSpentFluid?.fluid == this,
+    ),
+  );
 }

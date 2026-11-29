@@ -14,6 +14,12 @@ class Database {
   // TODO
   late final Set<String> allModuleCategories = throw UnimplementedError();
 
+  late final Map<String, List<CraftingMachine>> craftingCategoriesToMachines;
+  late final Map<String, List<Recipe>> craftingCategoriesToRecipes;
+
+  late final Map<String, List<CraftingMachine>> fuelCategoriesToMachines;
+  late final Map<String, List<SolidItem>> fuelCategoriesToItems;
+
   Database.fromJson(Map dataDumpJson) {
     solidItems = _deserialisePrototypes(dataDumpJson, const [
       'item',
@@ -60,6 +66,69 @@ class Database {
     technologies = _deserialisePrototypes(dataDumpJson, const [
       'technology',
     ], (json) => Technology.fromJson(this, json));
+
+    Map<String, List<CraftingMachine>> craftingCatsToMachines = {};
+    Map<String, List<Recipe>> craftingCatsToRecipes = {};
+
+    Map<String, List<CraftingMachine>> fuelCatsToMachines = {};
+    Map<String, List<SolidItem>> fuelCatsToItems = {};
+
+    for (var item in solidItems.values) {
+      for (var fuelCat in item.fuelCategories ?? const []) {
+        fuelCatsToItems.update(
+          fuelCat,
+          (items) => items..add(item),
+          ifAbsent: () => [item],
+        );
+      }
+    }
+
+    for (var recipe in recipes.values) {
+      for (var craftingCat in recipe.categories) {
+        craftingCatsToRecipes.update(
+          craftingCat,
+          (recipes) => recipes..add(recipe),
+          ifAbsent: () => [recipe],
+        );
+      }
+    }
+
+    for (var machine in craftingMachines.values) {
+      for (var craftingCat in machine.craftingCategories) {
+        craftingCatsToMachines.update(
+          craftingCat,
+          (machines) => machines..add(machine),
+          ifAbsent: () => [machine],
+        );
+      }
+
+      if (machine.energySource.type == EnergySourceType.burner) {
+        for (var fuelCat
+            in (machine.energySource as BurnerEnergySource).fuelCategories) {
+          fuelCatsToMachines.update(
+            fuelCat,
+            (machines) => machines..add(machine),
+            ifAbsent: () => [machine],
+          );
+        }
+      }
+    }
+
+    craftingCatsToMachines.updateAll(
+      (_, machines) => List.unmodifiableOf(machines),
+    );
+    craftingCatsToRecipes.updateAll(
+      (_, recipes) => List.unmodifiableOf(recipes),
+    );
+    fuelCatsToMachines.updateAll(
+      (_, machines) => List.unmodifiableOf(machines),
+    );
+    fuelCatsToItems.updateAll((_, items) => List.unmodifiableOf(items));
+
+    craftingCategoriesToMachines = Map.unmodifiableOf(craftingCatsToMachines);
+    craftingCategoriesToRecipes = Map.unmodifiableOf(craftingCatsToRecipes);
+    fuelCategoriesToMachines = Map.unmodifiableOf(fuelCategoriesToMachines);
+    fuelCategoriesToItems = Map.unmodifiableOf(fuelCategoriesToItems);
   }
 
   Item? getItem(String name) => solidItems[name] ?? fluids[name];

@@ -38,6 +38,8 @@ class Recipe extends PrototypeWithIcon {
   late final Set<String> allowedModuleCategories =
       _getAllowedModuleCategories();
 
+  late final List<CraftingMachine> craftingMachines = _getCraftingMachines();
+
   // Fields overridden by main product if null or empty in json
   @override
   String get order => super.order == '' && mainProduct != null
@@ -173,6 +175,16 @@ class Recipe extends PrototypeWithIcon {
       return null;
     }
   }
+
+  List<CraftingMachine> _getCraftingMachines() => List.unmodifiableOf(
+    categories
+        .expand(
+          (category) =>
+              _database.craftingCategoriesToMachines[category] ??
+              const <CraftingMachine>[],
+        )
+        .toSet(),
+  );
 }
 
 abstract class _JsonRecipeIngredient {

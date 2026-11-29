@@ -107,10 +107,16 @@ class _JsonSpentFluidSpecification {
 
 // TODO
 class SpentFluidSpecification {
+  final Fluid fluid;
+  final double amount;
+  final double temperature;
+
   SpentFluidSpecification._(
     Database database,
     _JsonSpentFluidSpecification jsonSpec,
-  );
+  ) : fluid = database.fluids[jsonSpec.name]!,
+      amount = jsonSpec.amount,
+      temperature = jsonSpec.temperature;
 }
 
 List<T>? _unmodifiableOrNullList<T>(Iterable<T>? list) =>
@@ -152,3 +158,6 @@ double? _convertStringToEnergy(String? energyUsage) {
     return double.parse(energyUsage.substring(0, energyUsage.length - 1));
   }
 }
+
+bool _checkForCommonElements(Iterable<String> it1, Iterable<String> it2) =>
+    it1.where((element) => it2.contains(element)).isNotEmpty;

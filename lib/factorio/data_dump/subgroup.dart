@@ -44,10 +44,7 @@ class ItemSubgroup extends Prototype {
 
   List<T> _getSortedPrototypesInSubgroup<T extends Prototype>(
     Iterable<T> items,
-  ) => List.unmodifiableOf(
-    items.where((item) => item.subgroup == this).toList(growable: false)
-      ..sort(),
-  );
+  ) => List.unmodifiableOf(items.where((item) => item.subgroup == this));
   List<Item> _getItemsInSubgroup() =>
-      List.unmodifiableOf([...solidItems, ...fluids]..sort());
+      List.unmodifiableOf([...solidItems, ...fluids]);
 }

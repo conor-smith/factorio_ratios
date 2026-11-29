@@ -28,6 +28,10 @@ class CraftingMachine extends PrototypeWithIcon {
   late final Set<String> allowedModuleCategories =
       _getAllowedModuleCategories();
 
+  late final SolidItem? placeableItem = _getPlaceableItem();
+
+  late final List<Recipe> recipes = _getRecipes();
+
   late final Map<Quality, double> craftingSpeedQualityMultiplier =
       _getQualityMap(_jsonCraftingSpeedQualityMultiplier);
   late final Map<Quality, int> moduleSlotsQualityBonus = _getQualityMap(
@@ -37,7 +41,11 @@ class CraftingMachine extends PrototypeWithIcon {
     _jsonEnergyUsageQualityMultiplier,
   );
 
-  late final SpentFluidSpecification? energySourceSpentFluid =
+  late final List<SolidItem> burnerEnergySourceFuels =
+      _getBurnerEnergySourceFuels();
+
+  late final Fluid? fluidEnergySourceFilter = _getFluidEnergySourceFilter();
+  late final SpentFluidSpecification? fluidEnergySourceSpentFluid =
       _getEnergySourceSpentFluid();
 
   CraftingMachine._({
@@ -150,6 +158,34 @@ class CraftingMachine extends PrototypeWithIcon {
         ),
       );
 
+  List<SolidItem> _getBurnerEnergySourceFuels() {
+    var source = energySource;
+
+    if (source is BurnerEnergySource) {
+      return List.unmodifiableOf(
+        source.fuelCategories
+            .expand(
+              (category) =>
+                  _database.fuelCategoriesToItems[category] ??
+                  const <SolidItem>[],
+            )
+            .toSet(),
+      );
+    } else {
+      return const [];
+    }
+  }
+
+  Fluid? _getFluidEnergySourceFilter() {
+    var source = energySource;
+
+    if (source is FluidEnergySource) {
+      return _database.fluids[source._fluidBoxFilter];
+    } else {
+      return null;
+    }
+  }
+
   SpentFluidSpecification? _getEnergySourceSpentFluid() {
     var source = energySource;
 
@@ -159,6 +195,20 @@ class CraftingMachine extends PrototypeWithIcon {
       return null;
     }
   }
+
+  List<Recipe> _getRecipes() => List.unmodifiableOf(
+    craftingCategories
+        .expand(
+          (category) =>
+              _database.craftingCategoriesToRecipes[category] ??
+              const <Recipe>[],
+        )
+        .toSet(),
+  );
+
+  SolidItem? _getPlaceableItem() => _database.solidItems.values
+      .where((item) => item.placeAsCraftingMachine == this)
+      .firstOrNull;
 }
 
 class EffectReceiver {
@@ -387,6 +437,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
 
   // Hidden json fields
   final _JsonSpentFluidSpecification? _jsonSpentFluid;
+  final String? _fluidBoxFilter;
 
   FluidEnergySource._({
     required double? effectivity,
@@ -399,6 +450,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
     required this.minimumInputTemperature,
     required this.maximumInputTemperature,
     required this._jsonSpentFluid,
+    required this._fluidBoxFilter,
     required super.emissionsPerMinute,
   }) : effectivity = effectivity ?? 1,
        burnsFluid = burnsFluid ?? false,
@@ -423,6 +475,7 @@ class FluidEnergySource extends CraftingMachineEnergySource {
       minimumInputTemperature: json['minimum_input_temperature']?.toDouble(),
       maximumInputTemperature: json['maximum_input_temperature']?.toDouble(),
       jsonSpentFluid: spentFluid,
+      fluidBoxFilter: json['fluid_box']['filter'],
       emissionsPerMinute: _parseStringDoubleMap(json['emissions_per_minute']),
     );
   }
@@ -459,7 +512,7 @@ class HeatEnergySource extends CraftingMachineEnergySource {
 }
 
 class VoidEnergySource extends CraftingMachineEnergySource {
-  // Jsoj fields
+  // Json fields
   @override
   EnergySourceType get type => EnergySourceType.fVoid;
 
