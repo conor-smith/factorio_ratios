@@ -2,6 +2,7 @@ part of 'data_dump.dart';
 
 abstract class ItemJson extends PrototypeWithIconJson {
   final bool hidden;
+  final String fuelValue;
 
   ItemJson._({
     required super.name,
@@ -11,7 +12,9 @@ abstract class ItemJson extends PrototypeWithIconJson {
     required super.subgroupName,
     required super.icon,
     required bool? hidden,
+    required String? fuelValue,
   }) : hidden = hidden ?? false,
+       fuelValue = fuelValue ?? '0J',
        super._();
 }
 
@@ -28,12 +31,9 @@ class SolidItemJson extends ItemJson {
   final String? spoilQualityMax;
   final int spoilQualityChange;
 
-  final String? plantResult;
-
   final int spoilTicks;
   final bool qualityAffectsSpoilTicks;
 
-  final String fuelValue;
   final double fuelEmissionsMultiplier;
 
   final double? weight;
@@ -51,6 +51,7 @@ class SolidItemJson extends ItemJson {
     required super.localisedName,
     required super.icon,
     required super.hidden,
+    required super.fuelValue,
     required this.stackSize,
     required String? placeResult,
     required List<String>? fuelCategories,
@@ -59,10 +60,8 @@ class SolidItemJson extends ItemJson {
     required this.spoilQualityMin,
     required this.spoilQualityMax,
     required int? spoilQualityChange,
-    required this.plantResult,
     required int? spoilTicks,
     required bool? qualityAffectsSpoilTicks,
-    required String? fuelValue,
     required double? fuelEmissionsMultiplier,
     required this.weight,
     required List<String>? rocketLaunchProducts,
@@ -74,7 +73,6 @@ class SolidItemJson extends ItemJson {
        spoilQualityChange = spoilQualityChange ?? 0,
        spoilTicks = spoilTicks ?? 0,
        qualityAffectsSpoilTicks = qualityAffectsSpoilTicks ?? true,
-       fuelValue = fuelValue ?? '0J',
        fuelEmissionsMultiplier = fuelEmissionsMultiplier ?? 1,
        rocketLaunchProducts = _unmodifiableOrNullList(rocketLaunchProducts),
        labIgnoresSpoilPercent = labIgnoresSpoilPercent ?? false,
@@ -97,7 +95,6 @@ class SolidItemJson extends ItemJson {
     spoilQualityMin: json['spoil_quality_min'],
     spoilQualityMax: json['spoil_quality_max'],
     spoilQualityChange: json['spoil_quality_change'],
-    plantResult: json['plant_result'],
     spoilTicks: json['spoil_ticks'],
     qualityAffectsSpoilTicks: json['quality_affects_spoil_ticks'],
     fuelValue: json['fuel_value'],
@@ -113,7 +110,6 @@ class FluidJson extends ItemJson {
   final double defaultTemperature;
   final double maxTemperature;
   final String heatCapacity;
-  final String fuelValue;
   final double emissionsMultiplier;
   final SpentFluidSpecification? spentFluid;
 
@@ -124,16 +120,15 @@ class FluidJson extends ItemJson {
     required super.subgroupName,
     required super.localisedName,
     required super.icon,
+    required super.fuelValue,
     required super.hidden,
     required this.defaultTemperature,
     required double? maxTemperature,
     required String? heatCapacity,
-    required String? fuelValue,
     required double? emissionsMultiplier,
     required this.spentFluid,
   }) : maxTemperature = maxTemperature ?? defaultTemperature,
        heatCapacity = heatCapacity ?? '1kJ',
-       fuelValue = fuelValue ?? '0J',
        emissionsMultiplier = emissionsMultiplier ?? 1,
        super._();
 

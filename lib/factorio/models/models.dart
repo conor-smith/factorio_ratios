@@ -40,7 +40,7 @@ abstract class Prototype implements AbstractPrototype {
   Prototype({required this._database});
 
   ItemSubgroup? _getSubgroup() =>
-      _database._subgroups[internalJson.subgroupName];
+      _database.subgroups[internalJson.subgroupName];
 
   @override
   String toString() => name;

@@ -10,7 +10,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
   final int moduleSlots;
   final bool qualityAffectsModuleSlots;
 
-  final List<String>? allowedEffects;
+  final List<String> allowedEffects;
   final List<String>? allowedModuleCategories;
 
   final Map<String, double>? craftingSpeedQualityMultiplier;
@@ -41,7 +41,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
        craftingCategories = List.unmodifiableOf(craftingCategories),
        moduleSlots = moduleSlots ?? 0,
        qualityAffectsModuleSlots = qualityAffectsModuleSlots ?? false,
-       allowedEffects = _unmodifiableOrNullList(allowedEffects),
+       allowedEffects = _unmodifiableOrNullList(allowedEffects) ?? const [],
        allowedModuleCategories = _unmodifiableOrNullList(
          allowedModuleCategories,
        ),

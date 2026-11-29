@@ -12,7 +12,7 @@ class ItemGroup extends PrototypeWithIcon {
   ItemSubgroup? _getSubgroup() => null;
 
   List<ItemSubgroup> _getSubgroups() => List.unmodifiableOf(
-    _database._subgroups.values
+    _database.subgroups.values
         .where((subgroup) => subgroup.group == this)
         .toList(growable: false)
       ..sort(),
