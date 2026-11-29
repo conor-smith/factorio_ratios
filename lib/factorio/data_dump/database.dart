@@ -1,37 +1,37 @@
 part of 'data_dump.dart';
 
-class DataDump {
-  final List<SolidItemJson> solidItems;
-  final List<FluidJson> fluid;
-  final List<RecipeJson> recipes;
-  final List<CraftingMachineJson> craftingMachines;
-  final List<ItemGroupJson> groups;
-  final List<ItemSubgroupJson> subgroups;
-  final List<QualityJson> qualities;
-  final List<SurfaceJson> surfaces;
-  final List<TechnologyJson> technologies;
+class Database {
+  final Map<String, SolidItemJson> solidItems;
+  final Map<String, FluidJson> fluid;
+  final Map<String, RecipeJson> recipes;
+  final Map<String, CraftingMachineJson> craftingMachines;
+  final Map<String, ItemGroupJson> groups;
+  final Map<String, ItemSubgroupJson> subgroups;
+  final Map<String, QualityJson> qualities;
+  final Map<String, SurfaceJson> surfaces;
+  final Map<String, TechnologyJson> technologies;
 
-  DataDump._({
-    required Iterable<SolidItemJson> solidItems,
-    required Iterable<FluidJson> fluids,
-    required Iterable<RecipeJson> recipes,
-    required Iterable<CraftingMachineJson> craftingMachines,
-    required Iterable<ItemGroupJson> groups,
-    required Iterable<ItemSubgroupJson> subgroups,
-    required Iterable<QualityJson> qualities,
-    required Iterable<SurfaceJson> surfaces,
-    required Iterable<TechnologyJson> technologies,
-  }) : solidItems = List.unmodifiableOf(solidItems),
-       fluid = List.unmodifiableOf(fluids),
-       recipes = List.unmodifiableOf(recipes),
-       craftingMachines = List.unmodifiableOf(craftingMachines),
-       groups = List.unmodifiableOf(groups),
-       subgroups = List.unmodifiableOf(subgroups),
-       qualities = List.unmodifiableOf(qualities),
-       surfaces = List.unmodifiableOf(surfaces),
-       technologies = List.unmodifiableOf(technologies);
+  Database._({
+    required Map<String, SolidItemJson> solidItems,
+    required Map<String, FluidJson> fluids,
+    required Map<String, RecipeJson> recipes,
+    required Map<String, CraftingMachineJson> craftingMachines,
+    required Map<String, ItemGroupJson> groups,
+    required Map<String, ItemSubgroupJson> subgroups,
+    required Map<String, QualityJson> qualities,
+    required Map<String, SurfaceJson> surfaces,
+    required Map<String, TechnologyJson> technologies,
+  }) : solidItems = Map.unmodifiableOf(solidItems),
+       fluid = Map.unmodifiableOf(fluids),
+       recipes = Map.unmodifiableOf(recipes),
+       craftingMachines = Map.unmodifiableOf(craftingMachines),
+       groups = Map.unmodifiableOf(groups),
+       subgroups = Map.unmodifiableOf(subgroups),
+       qualities = Map.unmodifiableOf(qualities),
+       surfaces = Map.unmodifiableOf(surfaces),
+       technologies = Map.unmodifiableOf(technologies);
 
-  DataDump.fromJson(Map dataDumpJson)
+  Database.fromJson(Map dataDumpJson)
     : this._(
         solidItems: _deserialisePrototypes(dataDumpJson, const [
           'item',
@@ -81,22 +81,20 @@ class DataDump {
       );
 }
 
-Iterable<T> _deserialisePrototypes<T>(
+Map<String, T> _deserialisePrototypes<T>(
   Map dataDumpJson,
   Iterable keyList,
   T Function(Map) deserializationFunction,
-) => keyList
-    .expand((key) => (dataDumpJson[key] as Map?)?.values ?? const [])
-    .cast<Map>()
-    .where((json) => json['parameter'] != true)
-    .map((json) {
-      try {
-        return deserializationFunction.call(json);
-      } catch (e, st) {
-        throw FactorioException.withCause(
-          'Encountered error when attempting to deserialize "${json['name']}" of type "${json['type']}"',
-          e,
-          st,
-        );
-      }
-    });
+) {
+  Map<String, Map> filteredJsonMap = {};
+
+  for (var key in keyList) {
+    filteredJsonMap.addAll((dataDumpJson[key] as Map?)?.cast() ?? const {});
+  }
+
+  filteredJsonMap.removeWhere((_, json) => json['parameter'] != true);
+
+  return filteredJsonMap.map(
+    (key, json) => MapEntry(key, deserializationFunction(json)),
+  );
+}

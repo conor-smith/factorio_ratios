@@ -5,7 +5,7 @@ class Recipe extends PrototypeWithIcon {
   final RecipeJson internalJson;
 
   // Delegated fields
-  final List<String> categories;
+  // final List<String> categories;
 
   double get energyRequired => internalJson.energyRequired;
   double get emissionsMultiplier => internalJson.emissionsMultiplier;
@@ -101,21 +101,21 @@ abstract class RecipeProduct {
   SharedProbability get sharedProbability => _internalJson.sharedProbability;
 }
 
-class RecipeItemProduct extends RecipeProduct {
-  @override
-  final RecipeItemProductJson _internalJson;
+abstract class RecipeItemProduct extends RecipeProduct {
+  // @override
+  // final RecipeItemProductJson _internalJson;
 
-  @override
-  final SolidItem item;
+  // @override
+  // final SolidItem item;
 
-  final Quality? qualityMin;
-  final Quality? qualityMax;
+  // final Quality? qualityMin;
+  // final Quality? qualityMax;
 
-  double get extraCountFraction => _internalJson.;
-  double get percentSpoiled => _internalJson.;
-  bool get alwaysFresh => _internalJson.;
-  bool get resetFreshnessOnCraft => _internalJson.;
-  
-  final int qualityChange;
-  final bool affectedByQuality;
+  // double get extraCountFraction => _internalJson.;
+  // double get percentSpoiled => _internalJson.;
+  // bool get alwaysFresh => _internalJson.;
+  // bool get resetFreshnessOnCraft => _internalJson.;
+
+  // final int qualityChange;
+  // final bool affectedByQuality;
 }
