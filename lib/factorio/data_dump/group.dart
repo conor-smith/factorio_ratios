@@ -2,6 +2,7 @@ part of 'data_dump.dart';
 
 class ItemGroupJson extends PrototypeWithIconJson {
   ItemGroupJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -9,8 +10,9 @@ class ItemGroupJson extends PrototypeWithIconJson {
     required super.icon,
   }) : super._(subgroupName: null);
 
-  ItemGroupJson.fromJson(Map json)
+  ItemGroupJson.fromJson(Database database, Map json)
     : this._(
+        database: database,
         name: json['name'],
         type: json['type'],
         order: json['order'],

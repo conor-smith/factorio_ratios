@@ -13,6 +13,8 @@ part 'surface.dart';
 part 'technology.dart';
 
 abstract class PrototypeJson implements AbstractPrototype {
+  final Database _database;
+
   @override
   final String name;
   @override
@@ -24,6 +26,7 @@ abstract class PrototypeJson implements AbstractPrototype {
   final String? subgroupName;
 
   PrototypeJson._({
+    required this._database,
     required this.name,
     required this.type,
     required String? order,
@@ -41,6 +44,7 @@ abstract class PrototypeWithIconJson extends PrototypeJson {
   final Icon? icon;
 
   PrototypeWithIconJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,

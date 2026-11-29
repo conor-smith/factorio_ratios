@@ -18,6 +18,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
   final Map<String, double>? energyUsageQualityMultiplier;
 
   CraftingMachineJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -56,7 +57,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
        ),
        super._();
 
-  factory CraftingMachineJson.fromJson(Map json) {
+  factory CraftingMachineJson.fromJson(Database database, Map json) {
     List<String>? allowedEffects;
     var rawAllowedEffects = json['allowed_effects'];
     if (rawAllowedEffects is String) {
@@ -84,6 +85,7 @@ class CraftingMachineJson extends PrototypeWithIconJson {
         : null;
 
     return CraftingMachineJson._(
+      database: database,
       name: json['name'],
       type: json['type'],
       order: json['order'],

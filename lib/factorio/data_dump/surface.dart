@@ -4,6 +4,7 @@ class SurfaceJson extends PrototypeWithIconJson {
   final Map<String, double>? surfaceProperties;
 
   SurfaceJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -14,8 +15,9 @@ class SurfaceJson extends PrototypeWithIconJson {
   }) : surfaceProperties = _unmodifiableOrNullMap(surfaceProperties),
        super._();
 
-  SurfaceJson.fromJson(Map json)
+  SurfaceJson.fromJson(Database database, Map json)
     : this._(
+        database: database,
         name: json['name'],
         type: json['type'],
         order: json['order'],

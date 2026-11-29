@@ -35,6 +35,7 @@ class QualityJson extends PrototypeWithIconJson {
   // defaultMultiplier does have a default value
   // but given how many other fields depend on it, best to calculate it first
   QualityJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -105,12 +106,13 @@ class QualityJson extends PrototypeWithIconJson {
        labModuleSlotsBonus = labModuleSlotBonus ?? level,
        super._();
 
-  factory QualityJson.fromJson(Map json) {
+  factory QualityJson.fromJson(Database database, Map json) {
     int level = json['level'];
     var defaultMultiplier =
         json['default_multiplier']?.toDouble() ?? 1.0 + (0.3 * level);
 
     return QualityJson._(
+      database: database,
       name: json['name'],
       type: json['type'],
       order: json['order'],

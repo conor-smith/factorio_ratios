@@ -4,6 +4,7 @@ class TechnologyJson extends PrototypeWithIconJson {
   final List<Modifier>? effects;
 
   TechnologyJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -14,13 +15,14 @@ class TechnologyJson extends PrototypeWithIconJson {
   }) : effects = _unmodifiableOrNullList(effects),
        super._();
 
-  factory TechnologyJson.fromJson(Map json) {
+  factory TechnologyJson.fromJson(Database database, Map json) {
     List? rawModifiers = json['modifiers'];
     var modifiers = rawModifiers?.map(
       (modifierJson) => Modifier.fromJson(modifierJson),
     );
 
     return TechnologyJson._(
+      database: database,
       name: json['name'],
       type: json['type'],
       order: json['order'],

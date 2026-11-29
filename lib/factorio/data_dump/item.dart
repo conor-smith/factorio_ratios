@@ -5,6 +5,7 @@ abstract class ItemJson extends PrototypeWithIconJson {
   final String fuelValue;
 
   ItemJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -44,6 +45,7 @@ class SolidItemJson extends ItemJson {
   final double scienceCapacity;
 
   SolidItemJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -79,31 +81,33 @@ class SolidItemJson extends ItemJson {
        scienceCapacity = scienceCapacity ?? 1,
        super._();
 
-  factory SolidItemJson.fromJson(Map json) => SolidItemJson._(
-    name: json['name'],
-    type: json['type'],
-    order: json['order'],
-    subgroupName: json['subgroup'],
-    localisedName: json['localised_name'],
-    icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
-    hidden: json['hidden'],
-    stackSize: json['stack_size'],
-    placeResult: json['place_result'],
-    fuelCategories: json['fuel_categories']?.cast<String>(),
-    burntResult: json['burnt_result'],
-    spoilResult: json['spoil_result'],
-    spoilQualityMin: json['spoil_quality_min'],
-    spoilQualityMax: json['spoil_quality_max'],
-    spoilQualityChange: json['spoil_quality_change'],
-    spoilTicks: json['spoil_ticks'],
-    qualityAffectsSpoilTicks: json['quality_affects_spoil_ticks'],
-    fuelValue: json['fuel_value'],
-    fuelEmissionsMultiplier: json['fuel_emissions_multiplier']?.toDouble(),
-    weight: json['weight']?.toDouble(),
-    rocketLaunchProducts: json['rocket_launch_products'],
-    labIgnoresSpoilPercent: json['lab_ignores_spoil_percent'],
-    scienceCapacity: json['science_capacity'],
-  );
+  factory SolidItemJson.fromJson(Database database, Map json) =>
+      SolidItemJson._(
+        database: database,
+        name: json['name'],
+        type: json['type'],
+        order: json['order'],
+        subgroupName: json['subgroup'],
+        localisedName: json['localised_name'],
+        icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
+        hidden: json['hidden'],
+        stackSize: json['stack_size'],
+        placeResult: json['place_result'],
+        fuelCategories: json['fuel_categories']?.cast<String>(),
+        burntResult: json['burnt_result'],
+        spoilResult: json['spoil_result'],
+        spoilQualityMin: json['spoil_quality_min'],
+        spoilQualityMax: json['spoil_quality_max'],
+        spoilQualityChange: json['spoil_quality_change'],
+        spoilTicks: json['spoil_ticks'],
+        qualityAffectsSpoilTicks: json['quality_affects_spoil_ticks'],
+        fuelValue: json['fuel_value'],
+        fuelEmissionsMultiplier: json['fuel_emissions_multiplier']?.toDouble(),
+        weight: json['weight']?.toDouble(),
+        rocketLaunchProducts: json['rocket_launch_products'],
+        labIgnoresSpoilPercent: json['lab_ignores_spoil_percent'],
+        scienceCapacity: json['science_capacity'],
+      );
 }
 
 class FluidJson extends ItemJson {
@@ -114,6 +118,7 @@ class FluidJson extends ItemJson {
   final SpentFluidSpecification? spentFluid;
 
   FluidJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -132,13 +137,14 @@ class FluidJson extends ItemJson {
        emissionsMultiplier = emissionsMultiplier ?? 1,
        super._();
 
-  factory FluidJson.fromJson(Map json) {
+  factory FluidJson.fromJson(Database database, Map json) {
     Map? spentFluidJson = json['spent_fluid'];
     var spentFluid = spentFluidJson != null
         ? SpentFluidSpecification.fromJson(spentFluidJson)
         : null;
 
     return FluidJson._(
+      database: database,
       name: json['name'],
       type: json['type'],
       order: json['order'],

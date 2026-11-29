@@ -28,6 +28,7 @@ class RecipeJson extends PrototypeWithIconJson {
   final bool canSetQuality;
 
   RecipeJson._({
+    required super.database,
     required super.name,
     required super.type,
     required super.order,
@@ -71,7 +72,7 @@ class RecipeJson extends PrototypeWithIconJson {
        canSetQuality = canSetQuality ?? true,
        super._();
 
-  factory RecipeJson.fromJson(Map json) {
+  factory RecipeJson.fromJson(Database database, Map json) {
     // Empty ingredients are serialised as "{}" in json rather than null or "[]"
     // As such, a factory method is needed
     late Iterable<RecipeIngredientJson> ingredients;
@@ -100,6 +101,7 @@ class RecipeJson extends PrototypeWithIconJson {
         );
 
     return RecipeJson._(
+      database: database,
       name: json['name'],
       type: json['type'],
       order: json['order'],
