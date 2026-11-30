@@ -5,8 +5,8 @@ class IconDataJson {
   final int? iconSize;
   final ColourJson? tint;
   final VectorJson? shift;
-  final double scale;
-  final double floating;
+  final double? scale;
+  final bool? floating;
 
   IconDataJson.fromJson(Map json)
     : icon = json['icon'],
@@ -42,10 +42,10 @@ class ColourJson {
       json = json as Map;
 
       return ColourJson._(
-        json['r'].toDouble(),
-        json['g'].toDouble(),
-        json['b'].toDouble(),
-        json['a'].toDouble(),
+        json['r']?.toDouble(),
+        json['g']?.toDouble(),
+        json['b']?.toDouble(),
+        json['a']?.toDouble(),
       );
     }
   }

@@ -174,8 +174,8 @@ class SharedProbabilityDefinitionJson {
   final double max;
 
   SharedProbabilityDefinitionJson.fromJson(Map json)
-    : min = json['min'],
-      max = json['max'];
+    : min = json['min'].toDouble(),
+      max = json['max'].toDouble();
 }
 
 class SurfaceConditionJson {

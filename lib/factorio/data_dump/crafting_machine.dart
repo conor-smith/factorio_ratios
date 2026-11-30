@@ -64,7 +64,7 @@ abstract class EnergySourceJson {
 }
 
 class ElectricEnergySourceJson extends EnergySourceJson {
-  final String drain;
+  final String? drain;
 
   ElectricEnergySourceJson.fromJson(super.json)
     : drain = json['drain'],

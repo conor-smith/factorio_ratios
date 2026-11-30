@@ -33,13 +33,13 @@ class MinablePropertiesJson {
   final int? count;
 
   MinablePropertiesJson.fromJson(Map json)
-    : miningTime = json['mining_time'],
+    : miningTime = json['mining_time'].toDouble(),
       results = _deserialiseOrNullObjectList(
         json['results'],
         ProductJson.fromJson,
       ),
       result = json['result'],
-      fluidAmount = json['fluid_amount'],
+      fluidAmount = json['fluid_amount']?.toDouble(),
       requiredFluid = json['required_fluid'],
       count = json['count'];
 }

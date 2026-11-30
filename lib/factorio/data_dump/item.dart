@@ -26,7 +26,7 @@ class ItemJson extends PrototypeWithIconJson {
 
   final List<ItemProductJson>? rocketLaunchProducts;
 
-  ItemJson.fromJson(super.json)
+  ItemJson._fromJson(super.json)
     : stackSize = json['stack_size'],
       placeResult = json['place_result'],
       fuelCategories = _deserialiseStringList(json['fuel_categories']),
@@ -39,11 +39,16 @@ class ItemJson extends PrototypeWithIconJson {
       spoilTicks = json['spoil_ticks'],
       qualityAffectsSpoilTicks = json['quality_affects_spoil_ticks'],
       fuelValue = json['fuel_value'],
-      weight = json['weight'],
+      weight = json['weight']?.toDouble(),
       ingredientToWeightCoefficient = json['ingredient_to_weight_coefficient'],
       rocketLaunchProducts = _deserialiseOrNullObjectList(
         json['rocket_launch_products'],
         ItemProductJson.fromJson,
       ),
       super.fromJson();
+
+  factory ItemJson.fromJson(Map json) => switch (json['type']) {
+    'module' => ModuleJson.fromJson(json),
+    _ => ItemJson._fromJson(json),
+  };
 }

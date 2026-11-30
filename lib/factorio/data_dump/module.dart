@@ -21,5 +21,5 @@ class ModuleJson extends ItemJson {
       pollutionQualityMultiplier = json['pollution_quality_multiplier']
           ?.toDouble(),
       qualityQualityMultiplier = json['quality_quality_multiplier']?.toDouble(),
-      super.fromJson();
+      super._fromJson();
 }
