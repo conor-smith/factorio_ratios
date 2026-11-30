@@ -42,6 +42,13 @@ abstract class Prototype implements Comparable<Prototype> {
   // Late fields
   late final ItemSubgroup? subgroup = _getSubgroup();
 
+  Prototype.fromJson(this._database, Map json)
+    : name = json['name'],
+      type = json['type'],
+      order = json['order'] ?? '',
+      localisedName = _unmodifiableLocalisedString(json['localised_name']),
+      _jsonSubgroup = json['subgroup'];
+
   Prototype._({
     required this._database,
     required this.name,
@@ -72,6 +79,13 @@ abstract class Prototype implements Comparable<Prototype> {
 // Not technically a factorio type, but helpful for this use case
 abstract class PrototypeWithIcon extends Prototype {
   final Icon? icon;
+
+  PrototypeWithIcon.fromJson(
+    super._database,
+    super.json, {
+    double expectedSize = ExpectedIconSize.other,
+  }) : icon = Icon.fromTopLevelJson(json, expectedSize),
+       super.fromJson();
 
   PrototypeWithIcon._({
     required super.database,
@@ -159,5 +173,16 @@ double? _convertStringToEnergy(String? energyUsage) {
   }
 }
 
-bool _checkForCommonElements(Iterable<String> it1, Iterable<String> it2) =>
-    it1.where((element) => it2.contains(element)).isNotEmpty;
+T? _deserialiseOrNull<T>(
+  Map json,
+  String key,
+  T Function(dynamic json) deserialiseFunction,
+) {
+  var toDeserialise = json[key];
+
+  if (toDeserialise == null) {
+    return null;
+  } else {
+    return deserialiseFunction(toDeserialise);
+  }
+}

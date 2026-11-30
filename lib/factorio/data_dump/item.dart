@@ -14,6 +14,12 @@ abstract class Item extends PrototypeWithIcon {
   late final List<Recipe> producedByCrafting = _getProducedByCrafting();
   late final List<Recipe> consumedByCrafting = _getConsumedByCrafting();
 
+  Item.fromJson(super._database, super.json)
+    : hidden = json['hidden'] ?? false,
+      _jsonFuelValue = json['fuel_value'] ?? '0J',
+      fuelValue = _convertStringToEnergy(json['fuel_value']) ?? 0,
+      super.fromJson();
+
   Item._({
     required super.database,
     required super.name,
@@ -130,46 +136,34 @@ class SolidItem extends Item {
        scienceCapacity = scienceCapacity ?? 1,
        super._();
 
-  factory SolidItem.fromJson(Database database, Map json) {
-    String? fuelValueString = json['fuel_value'];
-    double? fuelValue = _convertStringToEnergy(fuelValueString);
-
-    Iterable<_JsonRecipeItemProduct>? rocketLaunchProducts;
-    List? rocketLaunchProductsJson = json['rocket_launch_products'];
-    if (rocketLaunchProductsJson != null) {
-      rocketLaunchProducts = rocketLaunchProductsJson.cast<Map>().map(
-        _JsonRecipeItemProduct.fromJson,
-      );
-    }
-
-    return SolidItem._(
-      database: database,
-      name: json['name'],
-      type: json['type'],
-      order: json['order'],
-      jsonSubgroup: json['subgroup'],
-      localisedName: json['localised_name'],
-      icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
-      hidden: json['hidden'],
-      stackSize: json['stack_size'],
-      jsonPlaceResult: json['place_result'],
-      fuelCategories: json['fuel_categories']?.cast<String>(),
-      jsonBurntResult: json['burnt_result'],
-      jsonSpoilResult: json['spoil_result'],
-      jsonSpoilQualityMin: json['spoil_quality_min'],
-      jsonSpoilQualityMax: json['spoil_quality_max'],
-      spoilQualityChange: json['spoil_quality_change'],
-      spoilTicks: json['spoil_ticks'],
-      qualityAffectsSpoilTicks: json['quality_affects_spoil_ticks'],
-      jsonFuelValue: fuelValueString,
-      fuelEmissionsMultiplier: json['fuel_emissions_multiplier']?.toDouble(),
-      jsonWeight: json['weight']?.toDouble(),
-      jsonRocketLaunchProducts: rocketLaunchProducts,
-      labIgnoresSpoilPercent: json['lab_ignores_spoil_percent'],
-      scienceCapacity: json['science_capacity'],
-      fuelValue: fuelValue,
-    );
-  }
+  SolidItem.fromJson(super._database, super.json)
+    : stackSize = json['stack_size'],
+      _jsonPlaceResult = json['place_result'] ?? '',
+      fuelCategories = _unmodifiableOrNullList(
+        json['fuel_categories']?.cast<String>(),
+      ),
+      _jsonBurntResult = json['burnt_result'] ?? '',
+      _jsonSpoilResult = json['spoil_result'],
+      _jsonSpoilQualityMin = json['spoil_quality_min'],
+      _jsonSpoilQualityMax = json['spoil_quality_max'],
+      spoilQualityChange = json['spoil_quality_change'] ?? 0,
+      spoilTicks = json['spoil_ticks'] ?? 0,
+      qualityAffectsSpoilTicks = json['quality_affects_spoil_ticks'] ?? true,
+      fuelEmissionsMultiplier =
+          json['fuel_emissions_multiplier']?.toDouble() ?? 1,
+      _jsonWeight = json['weight']?.toDouble(),
+      _jsonRocketLaunchProducts = _deserialiseOrNull(
+        json,
+        'rocket_launch_products',
+        (rlpJson) => List.unmodifiableOf(
+          (rlpJson as List).cast<Map>().map(
+            (product) => _JsonRecipeItemProduct.fromJson(product),
+          ),
+        ),
+      ),
+      labIgnoresSpoilPercent = json['lab_ignores_spoil_percent'] ?? false,
+      scienceCapacity = json['science_capacity'] ?? 1,
+      super.fromJson();
 
   double _getWeight() {
     if (_jsonWeight != null) {
@@ -238,33 +232,19 @@ class Fluid extends Item {
        emissionsMultiplier = emissionsMultiplier ?? 1,
        super._();
 
-  factory Fluid.fromJson(Database database, Map json) {
-    Map? spentFluidJson = json['spent_fluid'];
-    var spentFluid = spentFluidJson != null
-        ? _JsonSpentFluidSpecification.fromJson(spentFluidJson)
-        : null;
-
-    String? fuelValueString = json['fuel_value'];
-    double? fuelValue = _convertStringToEnergy(fuelValueString);
-
-    return Fluid._(
-      database: database,
-      name: json['name'],
-      type: json['type'],
-      order: json['order'],
-      jsonSubgroup: json['subgroup'],
-      localisedName: json['localised_name'],
-      icon: Icon.fromTopLevelJson(json, ExpectedIconSize.other),
-      hidden: json['hidden'],
-      defaultTemperature: json['default_temperature'].toDouble(),
-      maxTemperature: json['max_temperature']?.toDouble(),
-      heatCapacity: json['heat_capacity'],
-      jsonFuelValue: fuelValueString,
-      emissionsMultiplier: json['emissions_multiplier']?.toDouble(),
-      jsonSpentFluid: spentFluid,
-      fuelValue: fuelValue,
-    );
-  }
+  Fluid.fromJson(super._database, super.json)
+    : defaultTemperature = json['default_temperature'].toDouble(),
+      maxTemperature =
+          json['max_temperature']?.toDouble() ??
+          json['default_temperature'].toDouble(),
+      heatCapacity = json['heat_capacity'] ?? '1kJ',
+      emissionsMultiplier = json['emission_multiplier']?.toDouble() ?? 1,
+      _jsonSpentFluid = _deserialiseOrNull(
+        json,
+        'spent_fluid',
+        (sfJson) => _JsonSpentFluidSpecification.fromJson(sfJson as Map),
+      ),
+      super.fromJson();
 
   SpentFluidSpecification? _getSpentFluid() => _jsonSpentFluid != null
       ? SpentFluidSpecification._(_database, _jsonSpentFluid)
