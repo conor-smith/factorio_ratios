@@ -96,7 +96,7 @@ class DataDump {
       ], FluidWagonJson.fromJson);
 }
 
-class PrototypeJson {
+abstract class PrototypeJson {
   final String name;
   final String type;
   final String? order;
@@ -111,7 +111,7 @@ class PrototypeJson {
       subgroup = json['subgroup'];
 }
 
-class PrototypeWithIconJson extends PrototypeJson {
+abstract class PrototypeWithIconJson extends PrototypeJson {
   final List<IconDataJson>? icons;
   final String? icon;
   final int? iconSize;
