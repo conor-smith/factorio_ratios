@@ -117,6 +117,18 @@ abstract class ProductJson {
   final double? independentProbability;
   final SharedProbabilityDefinitionJson? sharedProbability;
 
+  ProductJson._({
+    required this.type,
+    required this.name,
+    this.amount,
+    this.amountMin,
+    this.amountMax,
+    this.ignoredByStats,
+    this.ignoredByProductivity,
+    this.independentProbability,
+    this.sharedProbability,
+  });
+
   ProductJson._fromJson(Map json)
     : type = json['type'],
       name = json['name'],
@@ -149,6 +161,25 @@ class ItemProductJson extends ProductJson {
   final int? qualityChange;
   final bool? affectedByQuality;
 
+  ItemProductJson({
+    required super.name,
+    super.amount,
+    super.amountMin,
+    super.amountMax,
+    super.ignoredByStats,
+    super.ignoredByProductivity,
+    super.independentProbability,
+    super.sharedProbability,
+    this.extraCountFraction,
+    this.percentSpoiled,
+    this.alwaysFresh,
+    this.resetFreshnessOnCraft,
+    this.qualityMin,
+    this.qualityMax,
+    this.qualityChange,
+    this.affectedByQuality,
+  }) : super._(type: 'item');
+
   ItemProductJson.fromJson(super.json)
     : extraCountFraction = json['extra_count_fraction']?.toDouble(),
       percentSpoiled = json['percent_spoiled']?.toDouble(),
@@ -172,6 +203,8 @@ class FluidProductJson extends ProductJson {
 class SharedProbabilityDefinitionJson {
   final double min;
   final double max;
+
+  const SharedProbabilityDefinitionJson(this.min, this.max);
 
   SharedProbabilityDefinitionJson.fromJson(Map json)
     : min = json['min'].toDouble(),

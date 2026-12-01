@@ -5,10 +5,11 @@ class CraftingMachineJson extends EntityJson {
 
   final String energyUsage;
   final double craftingSpeed;
-  final List<String>? craftingCategories;
+  final List<String> craftingCategories;
 
   final EnergySourceJson energySource;
 
+  final EffectReceiverJson? effectReciever;
   final int? moduleSlots;
   final bool? qualityAffectsModuleSlots;
 
@@ -23,7 +24,11 @@ class CraftingMachineJson extends EntityJson {
     : qualityAffectsEnergyUsage = json['quality_affects_energy_usage'],
       energyUsage = json['energy_usage'],
       craftingSpeed = json['crafting_speed'].toDouble(),
-      craftingCategories = _deserialiseStringList(json['crafting_categories']),
+      craftingCategories = _deserialiseStringList(json['crafting_categories'])!,
+      effectReciever = _deserialiseOrNullObject(
+        json['effect_receiver'],
+        EffectReceiverJson.fromJson,
+      ),
       energySource = EnergySourceJson.fromJson(json['energy_source'] as Map),
       moduleSlots = json['module_slots'],
       qualityAffectsModuleSlots = json['quality_affects_module_slots'],
@@ -126,85 +131,6 @@ class FluidEnergySourceJson extends EnergySourceJson {
 
 class VoidEnergySourceJson extends EnergySourceJson {
   VoidEnergySourceJson.fromJson(super.json) : super._fromJson();
-}
-
-class EffectReceiverJson {
-  final EffectJson? baseEffect;
-
-  final bool? usesModuleEffects;
-  final bool? usesBeaconEffects;
-  final bool? usesSurfaceEffects;
-  final bool? usesLocalEffects;
-
-  final EffectValueRangeJson? consumptionLimits;
-  final EffectValueRangeJson? speedLimits;
-  final EffectValueRangeJson? productivityLimits;
-  final EffectValueRangeJson? pollutionLimits;
-  final EffectValueRangeJson? qualityLimits;
-
-  EffectReceiverJson.fromJson(Map json)
-    : baseEffect = _deserialiseOrNullObject(
-        json['base_effect'],
-        EffectJson.fromJson,
-      ),
-      usesModuleEffects = json['uses_module_effects'],
-      usesBeaconEffects = json['uses_beacon_effects'],
-      usesSurfaceEffects = json['uses_surface_effects'],
-      usesLocalEffects = json['uses_local_effects'],
-      consumptionLimits = _deserialiseOrNullObject(
-        json['consumption_limits'],
-        EffectValueRangeJson.fromJson,
-      ),
-      speedLimits = _deserialiseOrNullObject(
-        json['speed_limits'],
-        EffectValueRangeJson.fromJson,
-      ),
-      productivityLimits = _deserialiseOrNullObject(
-        json['productivity_limits'],
-        EffectValueRangeJson.fromJson,
-      ),
-      pollutionLimits = _deserialiseOrNullObject(
-        json['pollution_limits'],
-        EffectValueRangeJson.fromJson,
-      ),
-      qualityLimits = _deserialiseOrNullObject(
-        json['quality_limits'],
-        EffectValueRangeJson.fromJson,
-      );
-}
-
-class EffectJson {
-  final double? consumption;
-  final double? speed;
-  final double? productivity;
-  final double? pollution;
-  final double? quality;
-
-  EffectJson.fromJson(Map json)
-    : consumption = json['consumption']?.toDouble(),
-      speed = json['speed']?.toDouble(),
-      productivity = json['productivity']?.toDouble(),
-      pollution = json['pollution']?.toDouble(),
-      quality = json['quality']?.toDouble();
-}
-
-class EffectValueRangeJson {
-  final double? low;
-  final double? hight;
-
-  EffectValueRangeJson.fromJson(Map json)
-    : low = json['low']?.toDouble(),
-      hight = json['high']?.toDouble();
-}
-
-List<String>? _deserialiseAllowedEffects(dynamic json) {
-  if (json is String) {
-    return List.unmodifiableOf([json]);
-  } else if (json is List) {
-    return List.unmodifiableOf(json.cast());
-  } else {
-    return null;
-  }
 }
 
 Map<String, int>? _deserialiseModuleSlotsQualityBonus(dynamic json) {

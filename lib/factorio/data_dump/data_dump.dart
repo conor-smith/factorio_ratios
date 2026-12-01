@@ -102,19 +102,23 @@ abstract class PrototypeJson {
   final String? order;
   final dynamic localisedName;
   final String? subgroup;
+  final bool? hidden;
 
   PrototypeJson.fromJson(Map json)
     : name = json['name'],
       type = json['type'],
       order = json['order'],
       localisedName = json['localised_name'],
-      subgroup = json['subgroup'];
+      subgroup = json['subgroup'],
+      hidden = json['hidden'];
 }
 
 abstract class PrototypeWithIconJson extends PrototypeJson {
   final List<IconDataJson>? icons;
   final String? icon;
   final int? iconSize;
+
+  bool get hasIcon => icons != null || icon != null;
 
   PrototypeWithIconJson.fromJson(super.json)
     : icons = _deserialiseOrNullObjectList(

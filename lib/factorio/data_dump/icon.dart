@@ -26,9 +26,7 @@ class ColourJson {
   ColourJson._(this.r, this.g, this.b, this.a);
 
   static ColourJson? fromJson(dynamic json) {
-    if (json == null) {
-      return null;
-    } else if (json is List) {
+    if (json is List) {
       double r = json[0].toDouble();
       double g = json[1].toDouble();
       double b = json[2].toDouble();
@@ -38,15 +36,15 @@ class ColourJson {
       }
 
       return ColourJson._(r, g, b, a);
-    } else {
-      json = json as Map;
-
+    } else if (json is Map) {
       return ColourJson._(
         json['r']?.toDouble(),
         json['g']?.toDouble(),
         json['b']?.toDouble(),
         json['a']?.toDouble(),
       );
+    } else {
+      return null;
     }
   }
 }
@@ -55,16 +53,23 @@ class VectorJson {
   final double x;
   final double y;
 
-  VectorJson._(this.x, this.y);
+  @override
+  final int hashCode;
+
+  VectorJson(this.x, this.y) : hashCode = x.hashCode + y.hashCode;
 
   static VectorJson? fromJson(dynamic json) {
     if (json == null) {
       return null;
     } else if (json is List) {
-      return VectorJson._(json[0].toDouble(), json[1].toDouble());
+      return VectorJson(json[0].toDouble(), json[1].toDouble());
     } else {
       json = json as Map;
-      return VectorJson._(json['x'].toDouble(), json['y'].toDouble());
+      return VectorJson(json['x'].toDouble(), json['y'].toDouble());
     }
   }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other || (other is VectorJson && x == other.x && y == other.y);
 }

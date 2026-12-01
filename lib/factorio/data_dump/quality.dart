@@ -20,6 +20,7 @@ class QualityJson extends PrototypeWithIconJson {
   final double? labResearchSpeedMultiplier;
   final double? craftingMachineSpeedMultiplier;
   final double? craftingMachineEnergyUsageMutliplier;
+  final double? toolDurabilityMultiplier;
   final double? scienceCapacityMultiplier;
 
   final double? moduleConsumptionMultiplier;
@@ -59,6 +60,7 @@ class QualityJson extends PrototypeWithIconJson {
           ?.toDouble(),
       craftingMachineEnergyUsageMutliplier =
           json['crafting_machine_energy_usage_multiplier']?.toDouble(),
+      toolDurabilityMultiplier = json['tool_durability_multiplier']?.toDouble(),
       scienceCapacityMultiplier = json['science_capacity_multiplier']
           ?.toDouble(),
       moduleConsumptionMultiplier = json['module_consumption_multiplier']
