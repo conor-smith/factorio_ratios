@@ -9,6 +9,8 @@ class CraftingMachineJson extends EntityJson {
 
   final EnergySourceJson energySource;
 
+  final List<FluidBoxJson>? fluidBoxes;
+
   final EffectReceiverJson? effectReciever;
   final int? moduleSlots;
   final bool? qualityAffectsModuleSlots;
@@ -30,6 +32,10 @@ class CraftingMachineJson extends EntityJson {
         EffectReceiverJson.fromJson,
       ),
       energySource = EnergySourceJson.fromJson(json['energy_source'] as Map),
+      fluidBoxes = _deserialiseOrNullObjectList(
+        json['fluid_boxes'],
+        FluidBoxJson.fromJson,
+      ),
       moduleSlots = json['module_slots'],
       qualityAffectsModuleSlots = json['quality_affects_module_slots'],
       allowedEffects = _deserialiseAllowedEffects(json['allowed_effects']),
@@ -101,7 +107,7 @@ class HeatEnergySourceJson extends EnergySourceJson {
 }
 
 class FluidEnergySourceJson extends EnergySourceJson {
-  final String? filter;
+  final FluidBoxJson fluidBox;
   final double? effectivity;
   final bool? burnsFluid;
   final bool? scaleFluidUsage;
@@ -113,7 +119,7 @@ class FluidEnergySourceJson extends EnergySourceJson {
   final SpentFluidSpecificationJson? spentFluid;
 
   FluidEnergySourceJson.fromJson(super.json)
-    : filter = json['fluid_box']['filter'],
+    : fluidBox = FluidBoxJson.fromJson(json['fluid_box'] as Map),
       effectivity = json['effectivity']?.toDouble(),
       burnsFluid = json['burns_fluid'],
       scaleFluidUsage = json['scale_fluid_usage'],

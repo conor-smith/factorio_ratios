@@ -29,3 +29,9 @@ class SpentFluidSpecificationJson {
       amount = json['amount']?.toDouble(),
       temperature = json['temperature']?.toDouble();
 }
+
+class FluidBoxJson {
+  final String? filter;
+
+  FluidBoxJson.fromJson(Map json) : filter = json['filter'];
+}

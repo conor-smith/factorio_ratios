@@ -37,3 +37,13 @@ class SpentFluidSpecification {
 
   SpentFluidSpecification.fromJsonObject(this._database, this._json);
 }
+
+class FluidBox {
+  final Database _database;
+  final FluidBoxJson _json;
+
+  // Late fields
+  late final Fluid? filter;
+
+  FluidBox.fromJsonObject(this._database, this._json);
+}

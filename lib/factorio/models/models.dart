@@ -1,17 +1,24 @@
 import 'package:factorio_ratios/factorio/data_dump/data_dump.dart';
 import 'package:factorio_ratios/factorio/factorio.dart';
 
+part 'beacon.dart';
+part 'belt.dart';
 part 'crafting_machine.dart';
 part 'entity.dart';
 part 'fluid.dart';
 part 'group.dart';
 part 'icon.dart';
 part 'item.dart';
+part 'mining_drill.dart';
 part 'module.dart';
+part 'offshore_pump.dart';
+part 'pump.dart';
 part 'quality.dart';
 part 'recipe.dart';
+part 'resource_entity.dart';
 part 'subroup.dart';
 part 'surface.dart';
+part 'technology.dart';
 part 'wagon.dart';
 
 const Map<String, double> _multipliers = {
@@ -30,6 +37,7 @@ const Map<String, double> _multipliers = {
 class Database {
   final Map<String, ItemSubgroup> subgroups = {};
 
+  List<String> get allEffects => throw UnimplementedError();
   List<String> get allModuleCategories => throw UnimplementedError();
 }
 

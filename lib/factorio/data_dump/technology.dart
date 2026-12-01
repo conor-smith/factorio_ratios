@@ -19,15 +19,15 @@ class ModifierJson {
   ModifierJson._fromJson(Map json) : type = json['type'];
 
   factory ModifierJson.fromJson(Map json) => switch (json['type']) {
-    'unlock-recipe' => UnlockeRecipeModifierJson.fromJson(json),
+    'unlock-recipe' => UnlockRecipeModifierJson.fromJson(json),
     _ => ModifierJson._fromJson(json),
   };
 }
 
-class UnlockeRecipeModifierJson extends ModifierJson {
+class UnlockRecipeModifierJson extends ModifierJson {
   final String recipe;
 
-  UnlockeRecipeModifierJson.fromJson(super.json)
+  UnlockRecipeModifierJson.fromJson(super.json)
     : recipe = json['recipe'],
       super._fromJson();
 }

@@ -7,7 +7,8 @@ class MiningDrillJson extends EntityJson {
 
   final List<String> resourceCategories;
 
-  final String? filter;
+  final FluidBoxJson? outputFluidBox;
+  final FluidBoxJson? inputFluidBox;
   final double? minimumInputTemperature;
   final double? maximumInputTemperature;
 
@@ -22,7 +23,14 @@ class MiningDrillJson extends EntityJson {
       miningSpeed = json['mining_speed'].toDouble(),
       energySource = EnergySourceJson.fromJson(json['energy_source'] as Map),
       resourceCategories = _deserialiseStringList(json['resource_categories'])!,
-      filter = json['input_fluid_box']?['filter'],
+      outputFluidBox = _deserialiseOrNullObject(
+        json['output_fluid_box'],
+        FluidBoxJson.fromJson,
+      ),
+      inputFluidBox = _deserialiseOrNullObject(
+        json['input_fluid_box'],
+        FluidBoxJson.fromJson,
+      ),
       minimumInputTemperature = json['minimum_input_temperature']?.toDouble(),
       maximumInputTemperature = json['maximum_input_temperature']?.toDouble(),
       effectReceiver = _deserialiseOrNullObject(
