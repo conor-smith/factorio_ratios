@@ -2,21 +2,48 @@ part of 'prototypes.dart';
 
 typedef Vector = VectorJson;
 
+class Icon {
+  static final Map<ExpectedIconSize, Icon> _unknownIcons = {
+    for (var size in ExpectedIconSize.values)
+      size: Icon._([IconData._unknownIcon(size)]),
+  };
+
+  final List<IconData> iconData;
+
+  @override
+  final int hashCode;
+
+  Icon._(Iterable<IconData> iconData)
+    : iconData = List.unmodifiableOf(iconData),
+      hashCode = createHashFromOrderedIterable(iconData);
+
+  factory Icon.fromJsonObject(
+    PrototypeWithIconJson json,
+    ExpectedIconSize expectedSize,
+  ) {
+    if (!json.hasIcon) {
+      return _unknownIcons[expectedSize]!;
+    } else if (json.icon != null) {
+      return Icon._([
+        IconData._singleIcon(json.icon!, json.iconSize, expectedSize),
+      ]);
+    } else {
+      return Icon._(
+        json.icons!.map(
+          (iconDataJson) => IconData.fromJsonObject(iconDataJson, expectedSize),
+        ),
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other || (other is Icon && hashCode == other.hashCode);
+}
+
 class IconData {
   static final Colour _defaultTint = Colour(1, 1, 1, 1);
   static final Vector _defaultShift = VectorJson(0, 0);
-
-  static final Map<int, IconData> _unknownIcons = Map.unmodifiableOf({
-    for (var size in const [
-      ExpectedIconSize.smallIcon,
-      ExpectedIconSize.other,
-      ExpectedIconSize.itemGroup,
-      ExpectedIconSize.achievement,
-      ExpectedIconSize.technology,
-      ExpectedIconSize.starMapIcon,
-    ])
-      size: IconData._unknownIcon(size),
-  });
 
   final String icon;
   final int iconSize;
@@ -28,38 +55,7 @@ class IconData {
   @override
   final int hashCode;
 
-  static List<IconData> fromPrototypeJson(
-    PrototypeWithIconJson prototype,
-    int expectedIconSize,
-  ) {
-    if (!prototype.hasIcon) {
-      return List.unmodifiableOf([IconData.unknownIcon(expectedIconSize)]);
-    } else if (prototype.icons != null) {
-      return List.unmodifiableOf(
-        prototype.icons!.map(
-          (iconDataJson) =>
-              IconData.fromJsonObject(iconDataJson, expectedIconSize),
-        ),
-      );
-    } else {
-      String icon = prototype.icon!;
-      int iconSize = prototype.iconSize ?? ExpectedIconSize.other;
-      double scale = (expectedIconSize.toDouble() / 2) / iconSize;
-
-      return List.unmodifiableOf([
-        IconData(
-          icon: icon,
-          iconSize: iconSize,
-          tint: _defaultTint,
-          shift: _defaultShift,
-          scale: scale,
-          floating: false,
-        ),
-      ]);
-    }
-  }
-
-  IconData({
+  IconData._({
     required this.icon,
     required this.iconSize,
     required this.tint,
@@ -74,11 +70,32 @@ class IconData {
            scale.hashCode +
            floating.hashCode;
 
-  factory IconData.fromJsonObject(IconDataJson json, int expectedIconSize) {
-    int iconSize = json.iconSize ?? ExpectedIconSize.other;
-    double scale = json.scale ?? (expectedIconSize.toDouble() / 2) / iconSize;
+  factory IconData._singleIcon(
+    String icon,
+    int? iconSize,
+    ExpectedIconSize expectedSize,
+  ) {
+    iconSize ??= ExpectedIconSize.other.size;
 
-    return IconData(
+    return IconData._(
+      icon: icon,
+      iconSize: iconSize,
+      tint: _defaultTint,
+      shift: _defaultShift,
+      scale: (expectedSize.size.toDouble() / 2) / iconSize,
+      floating: false,
+    );
+  }
+
+  factory IconData.fromJsonObject(
+    IconDataJson json,
+    ExpectedIconSize expectedIconSize,
+  ) {
+    int iconSize = json.iconSize ?? ExpectedIconSize.other.size;
+    double scale =
+        json.scale ?? (expectedIconSize.size.toDouble() / 2) / iconSize;
+
+    return IconData._(
       icon: json.icon,
       iconSize: iconSize,
       tint: json.tint != null
@@ -90,25 +107,15 @@ class IconData {
     );
   }
 
-  factory IconData.unknownIcon(int expectedIconSize) {
-    var iconData = _unknownIcons[expectedIconSize];
-
-    if (iconData == null) {
-      throw FactorioException(
-        'No unknown icon exists for icon size $expectedIconSize',
-      );
-    } else {
-      return iconData;
-    }
-  }
-
-  IconData._unknownIcon(int expectedIconSize)
-    : this(
+  IconData._unknownIcon(ExpectedIconSize expectedIconSize)
+    : this._(
         icon: '__core__/graphics/icons/unknown.png',
-        iconSize: ExpectedIconSize.other,
+        iconSize: ExpectedIconSize.other.size,
         tint: _defaultTint,
         shift: _defaultShift,
-        scale: (ExpectedIconSize.other.toDouble() / 2) / expectedIconSize,
+        scale:
+            (ExpectedIconSize.other.size.toDouble() / 2) /
+            expectedIconSize.size,
         floating: false,
       );
 
@@ -162,11 +169,15 @@ class Colour {
           a == other.a);
 }
 
-abstract final class ExpectedIconSize {
-  static const int starMapIcon = 512;
-  static const int technology = 256;
-  static const int achievement = 128;
-  static const int itemGroup = 128;
-  static const int other = 64;
-  static const int smallIcon = 32;
+enum ExpectedIconSize {
+  starMapIcon(512),
+  technology(256),
+  achievement(128),
+  itemGroup(128),
+  other(64),
+  smallIcon(32);
+
+  final int size;
+
+  const ExpectedIconSize(this.size);
 }

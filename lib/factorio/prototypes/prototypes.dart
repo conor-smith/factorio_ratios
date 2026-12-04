@@ -1,5 +1,6 @@
 import 'package:factorio_ratios/factorio/data_dump/data_dump.dart';
 import 'package:factorio_ratios/factorio/factorio.dart';
+import 'package:factorio_ratios/utility/collections.dart';
 
 part 'beacon.dart';
 part 'belt.dart';
@@ -37,7 +38,6 @@ const Map<String, double> _multipliers = {
 class Database {
   final Map<String, ItemSubgroup> subgroups = {};
 
-  List<String> get allEffects => throw UnimplementedError();
   List<String> get allModuleCategories => throw UnimplementedError();
 }
 
@@ -60,12 +60,12 @@ abstract class PrototypeWithIcon extends Prototype {
   @override
   PrototypeWithIconJson get _json;
 
-  final List<IconData> icons;
+  final Icon icon;
 
   PrototypeWithIcon.fromJsonObject(
     PrototypeWithIconJson json, {
-    int expectedIconSize = ExpectedIconSize.other,
-  }) : icons = IconData.fromPrototypeJson(json, expectedIconSize);
+    ExpectedIconSize expectedIconSize = ExpectedIconSize.other,
+  }) : icon = Icon.fromJsonObject(json, expectedIconSize);
 }
 
 mixin Craftable on PrototypeWithIcon {
@@ -77,6 +77,23 @@ mixin Craftable on PrototypeWithIcon {
 
   set _consumedBy(List<Recipe> recipeList);
   set _producedBy(List<Recipe> recipeList);
+}
+
+enum EffectType {
+  speed,
+  productivity,
+  consumption,
+  pollution,
+  quality;
+
+  EffectType fromJsonString(String jsonString) => switch (jsonString) {
+    'speed' => EffectType.speed,
+    'productivity' => EffectType.productivity,
+    'consumption' => EffectType.consumption,
+    'pollution' => EffectType.pollution,
+    'quality' => EffectType.quality,
+    _ => throw FactorioException('$jsonString is not a recognised effect type'),
+  };
 }
 
 double _convertStringToEnergy(String? energyUsage) {
