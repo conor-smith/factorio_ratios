@@ -42,8 +42,6 @@ class Database {
 }
 
 abstract class Prototype {
-  final Database _database;
-
   PrototypeJson get _json;
 
   // Delegated fields
@@ -53,11 +51,9 @@ abstract class Prototype {
   bool get hidden => _json.hidden ?? false;
 
   // Late fields
-  late final ItemSubgroup? subgroup = _determineSubgroup();
+  ItemSubgroup? get subgroup => _subgroup;
 
-  Prototype.fromJsonObject(this._database);
-
-  ItemSubgroup? _determineSubgroup() => _database.subgroups[_json.subgroup];
+  late final ItemSubgroup? _subgroup;
 }
 
 abstract class PrototypeWithIcon extends Prototype {
@@ -67,16 +63,20 @@ abstract class PrototypeWithIcon extends Prototype {
   final List<IconData> icons;
 
   PrototypeWithIcon.fromJsonObject(
-    super.database,
     PrototypeWithIconJson json, {
     int expectedIconSize = ExpectedIconSize.other,
-  }) : icons = IconData.fromPrototypeJson(json, expectedIconSize),
-       super.fromJsonObject();
+  }) : icons = IconData.fromPrototypeJson(json, expectedIconSize);
 }
 
-abstract class UsableInRecipes extends PrototypeWithIcon {
-  UsableInRecipes.fromJsonObject(super.database, super.icon)
-    : super.fromJsonObject();
+mixin Craftable on PrototypeWithIcon {
+  List<Recipe> get consumedBy => _consumedBy;
+  List<Recipe> get producedBy => _producedBy;
+
+  List<Recipe> get _consumedBy;
+  List<Recipe> get _producedBy;
+
+  set _consumedBy(List<Recipe> recipeList);
+  set _producedBy(List<Recipe> recipeList);
 }
 
 double _convertStringToEnergy(String? energyUsage) {

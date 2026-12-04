@@ -15,10 +15,6 @@ class MiningDrill extends Entity {
   int get moduleSlots => _json.moduleSlots ?? 0;
   bool get qualityAffectsModuleSlots =>
       _json.qualityAffectsModuleSlots ?? false;
-  List<String> get allowedEffects =>
-      _json.allowedEffects ?? _database.allEffects;
-  List<String> get allowedModuleCategories =>
-      _json.allowedModuleCategories ?? _database.allModuleCategories;
 
   // Calculated fields
   final double energyUsage;
@@ -29,15 +25,22 @@ class MiningDrill extends Entity {
 
   final EffectReceiver? effectReceiver;
 
-  MiningDrill.fromJsonObject(super.database, MiningDrillJson super.json)
+  // Late fields
+  List<String> get allowedEffects => _allowedEffects;
+  List<String> get allowedModuleCategories => _allowedModuleCategories;
+
+  late final List<String> _allowedEffects;
+  late final List<String> _allowedModuleCategories;
+
+  MiningDrill.fromJsonObject(MiningDrillJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
-      energySource = EnergySource.fromObjectJson(database, json.energySource),
+      energySource = EnergySource.fromObjectJson(json.energySource),
       outputFluidBox = json.outputFluidBox != null
-          ? FluidBox.fromJsonObject(database, json.outputFluidBox!)
+          ? FluidBox.fromJsonObject(json.outputFluidBox!)
           : null,
       inputFluidBox = json.inputFluidBox != null
-          ? FluidBox.fromJsonObject(database, json.inputFluidBox!)
+          ? FluidBox.fromJsonObject(json.inputFluidBox!)
           : null,
       effectReceiver = json.effectReceiver != null
           ? EffectReceiver.fromJsonObject(json.effectReceiver!)

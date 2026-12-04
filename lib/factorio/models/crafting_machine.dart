@@ -16,8 +16,6 @@ class CraftingMachine extends Entity {
       _json.qualityAffectsModuleSlots ?? false;
 
   List<String> get allowedEffects => _json.allowedEffects ?? const [];
-  List<String> get allowedModuleCategories =>
-      _json.allowedModuleCategories ?? _database.allModuleCategories;
 
   // Calculated fields
   final double energyUsage;
@@ -28,11 +26,21 @@ class CraftingMachine extends Entity {
   final EnergySource energySource;
 
   // Late fields
-  late final Map<Quality, double> craftingSpeedQualityMultiplier;
-  late final Map<Quality, int> moduleSlotsQualityBonus;
-  late final Map<Quality, double> energyUsageQualityMultiplier;
+  List<String> get allowedModuleCategories => _allowedModuleCategories;
 
-  CraftingMachine.fromJsonObject(super.database, CraftingMachineJson super.json)
+  Map<Quality, double> get craftingSpeedQualityMultiplier =>
+      _craftingSpeedQualityMultiplier;
+  Map<Quality, int> get moduleSlotsQualityBonus => _moduleSlotsQualityBonus;
+  Map<Quality, double> get energyUsageQualityMultiplier =>
+      _energyUsageQualityMultiplier;
+
+  late final List<String> _allowedModuleCategories;
+
+  late final Map<Quality, double> _craftingSpeedQualityMultiplier;
+  late final Map<Quality, int> _moduleSlotsQualityBonus;
+  late final Map<Quality, double> _energyUsageQualityMultiplier;
+
+  CraftingMachine.fromJsonObject(CraftingMachineJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
       effectReceiver = json.effectReciever != null
@@ -40,10 +48,10 @@ class CraftingMachine extends Entity {
           : null,
       fluidBoxes = List.unmodifiableOf(
         (json.fluidBoxes ?? const []).map(
-          (fbJson) => FluidBox.fromJsonObject(database, fbJson),
+          (fbJson) => FluidBox.fromJsonObject(fbJson),
         ),
       ),
-      energySource = EnergySource.fromObjectJson(database, json.energySource),
+      energySource = EnergySource.fromObjectJson(json.energySource),
       super.fromJsonObject();
 }
 
@@ -57,23 +65,20 @@ abstract class EnergySource {
 
   const EnergySource();
 
-  factory EnergySource.fromObjectJson(
-    Database database,
-    EnergySourceJson json,
-  ) => switch (json.type) {
-    'electric' => ElectricEnergySource.fromJsonObject(
-      json as ElectricEnergySourceJson,
-    ),
-    'burner' => BurnerEnergySource.fromJsonObject(
-      json as BurnerEnergySourceJson,
-    ),
-    'heat' => HeatEnergySource.fromJsonObject(json as HeatEnergySourceJson),
-    'fluid' => FluidEnergySource.fromJsonObject(
-      database,
-      json as FluidEnergySourceJson,
-    ),
-    _ => VoidEnergySource.fromJsonObject(json as VoidEnergySourceJson),
-  };
+  factory EnergySource.fromObjectJson(EnergySourceJson json) =>
+      switch (json.type) {
+        'electric' => ElectricEnergySource.fromJsonObject(
+          json as ElectricEnergySourceJson,
+        ),
+        'burner' => BurnerEnergySource.fromJsonObject(
+          json as BurnerEnergySourceJson,
+        ),
+        'heat' => HeatEnergySource.fromJsonObject(json as HeatEnergySourceJson),
+        'fluid' => FluidEnergySource.fromJsonObject(
+          json as FluidEnergySourceJson,
+        ),
+        _ => VoidEnergySource.fromJsonObject(json as VoidEnergySourceJson),
+      };
 }
 
 class ElectricEnergySource extends EnergySource {
@@ -131,10 +136,10 @@ class FluidEnergySource extends EnergySource {
   final FluidBox fluidBox;
   final SpentFluidSpecification? spentFluid;
 
-  FluidEnergySource.fromJsonObject(Database database, this._json)
-    : fluidBox = FluidBox.fromJsonObject(database, _json.fluidBox),
+  FluidEnergySource.fromJsonObject(this._json)
+    : fluidBox = FluidBox.fromJsonObject(_json.fluidBox),
       spentFluid = _json.spentFluid != null
-          ? SpentFluidSpecification.fromJsonObject(database, _json.spentFluid!)
+          ? SpentFluidSpecification.fromJsonObject(_json.spentFluid!)
           : null;
 }
 

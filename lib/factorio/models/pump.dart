@@ -12,10 +12,10 @@ class Pump extends Entity {
   final EnergySource energySource;
   final double energyUsage;
 
-  Pump(super.database, PumpJson super.json)
+  Pump(PumpJson super.json)
     : _json = json,
-      fluidBox = FluidBox.fromJsonObject(database, json.fluidBox),
-      energySource = EnergySource.fromObjectJson(database, json.energySource),
+      fluidBox = FluidBox.fromJsonObject(json.fluidBox),
+      energySource = EnergySource.fromObjectJson(json.energySource),
       energyUsage = _convertStringToEnergy(json.energyUsage),
       super.fromJsonObject();
 }

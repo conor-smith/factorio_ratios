@@ -1,6 +1,6 @@
 part of 'models.dart';
 
-class Fluid extends UsableInRecipes {
+class Fluid extends PrototypeWithIcon with Craftable {
   @override
   final FluidJson _json;
 
@@ -14,18 +14,23 @@ class Fluid extends UsableInRecipes {
 
   final SpentFluidSpecification? spentFluid;
 
-  Fluid.fromJsonObject(super.database, FluidJson super.json)
+  // Late fields
+  @override
+  late final List<Recipe> _consumedBy;
+  @override
+  late final List<Recipe> _producedBy;
+
+  Fluid.fromJsonObject(FluidJson super.json)
     : _json = json,
       heatCapacity = _convertStringToEnergy(json.heatCapacity ?? '1kJ'),
       fuelValue = _convertStringToEnergy(json.fuelValue),
       spentFluid = json.spentFluid != null
-          ? SpentFluidSpecification.fromJsonObject(database, json.spentFluid!)
+          ? SpentFluidSpecification.fromJsonObject(json.spentFluid!)
           : null,
       super.fromJsonObject();
 }
 
 class SpentFluidSpecification {
-  final Database _database;
   final SpentFluidSpecificationJson _json;
 
   // Delegated fields
@@ -33,17 +38,20 @@ class SpentFluidSpecification {
   double get temperature => _json.temperature ?? 0;
 
   // Late fields
-  late final Fluid fluid;
+  Fluid get fluid => _fluid;
 
-  SpentFluidSpecification.fromJsonObject(this._database, this._json);
+  late final Fluid _fluid;
+
+  SpentFluidSpecification.fromJsonObject(this._json);
 }
 
 class FluidBox {
-  final Database _database;
   final FluidBoxJson _json;
 
   // Late fields
-  late final Fluid? filter;
+  Fluid? get filter => _filter;
 
-  FluidBox.fromJsonObject(this._database, this._json);
+  late final Fluid? _filter;
+
+  FluidBox.fromJsonObject(this._json);
 }

@@ -16,21 +16,20 @@ abstract class Entity extends PrototypeWithIcon {
   // Late fields
   late final Entity? nextUpgrade;
 
-  Entity.fromJsonObject(super.database, EntityJson super.json)
+  Entity.fromJsonObject(EntityJson super.json)
     : minable = json.minable != null
-          ? MinableProperties.fromJsonObject(database, json.minable!)
+          ? MinableProperties.fromJsonObject(json.minable!)
           : null,
       heatingEnergy = _convertStringToEnergy(json.heatingEnergy),
       placeableBy = List.unmodifiableOf(
         (json.placeableBy ?? const []).map(
-          (pbJson) => ItemToPlace.fromJsonObject(database, pbJson),
+          (pbJson) => ItemToPlace.fromJsonObject(pbJson),
         ),
       ),
       super.fromJsonObject();
 }
 
 class MinableProperties {
-  final Database _database;
   final MinablePropertiesJson _json;
 
   // Delegated fields
@@ -44,17 +43,14 @@ class MinableProperties {
   // Late fields
   late final Fluid? requiredFluid;
 
-  MinableProperties.fromJsonObject(this._database, this._json)
+  MinableProperties.fromJsonObject(this._json)
     : results = _json.results != null
           ? List.unmodifiableOf(
-              _json.results!.map(
-                (pJson) => Product.fromJsonObject(_database, pJson),
-              ),
+              _json.results!.map((pJson) => Product.fromJsonObject(pJson)),
             )
           : _json.result != null
           ? List.unmodifiableOf([
               ItemProduct.fromJsonObject(
-                _database,
                 ItemProductJson(
                   name: _json.result!,
                   amount: _json.count!.toDouble(),
@@ -65,7 +61,6 @@ class MinableProperties {
 }
 
 class ItemToPlace {
-  final Database _database;
   final ItemToPlaceJson _json;
 
   // Delegated fields
@@ -74,5 +69,5 @@ class ItemToPlace {
   // Late fields
   late final Item item;
 
-  ItemToPlace.fromJsonObject(this._database, this._json);
+  ItemToPlace.fromJsonObject(this._json);
 }

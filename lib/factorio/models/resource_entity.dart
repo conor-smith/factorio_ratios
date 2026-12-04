@@ -7,7 +7,7 @@ class ResourceEntity extends Entity {
   // Delegated fields
   String get category => _json.category ?? 'basic-solid';
 
-  ResourceEntity.fromObjectJson(super.database, ResourceEntityJson super.json)
+  ResourceEntity.fromObjectJson(ResourceEntityJson super.json)
     : _json = json,
       super.fromJsonObject();
 }

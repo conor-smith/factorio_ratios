@@ -7,7 +7,7 @@ class Surface extends PrototypeWithIcon {
   Map<String, double> get surfaceProperties =>
       _json.surfaceProperties ?? const {};
 
-  Surface.fromJsonObject(super.database, SurfaceJson super.json)
+  Surface.fromJsonObject(SurfaceJson super.json)
     : _json = json,
       super.fromJsonObject();
 }

@@ -7,7 +7,7 @@ class Belt extends Entity {
   // Delegated fields
   double get speed => _json.speed;
 
-  Belt.fromJsonObject(super.database, BeltJson super.json)
+  Belt.fromJsonObject(BeltJson super.json)
     : _json = json,
       super.fromJsonObject();
 }

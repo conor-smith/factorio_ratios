@@ -12,10 +12,10 @@ class OffshorePump extends Entity {
   final EnergySource energySource;
   final double energyUsage;
 
-  OffshorePump(super.database, OffshorePumpJson super.json)
+  OffshorePump(OffshorePumpJson super.json)
     : _json = json,
-      fluidBox = FluidBox.fromJsonObject(database, json.fluidBox),
-      energySource = EnergySource.fromObjectJson(database, json.energySource),
+      fluidBox = FluidBox.fromJsonObject(json.fluidBox),
+      energySource = EnergySource.fromObjectJson(json.energySource),
       energyUsage = _convertStringToEnergy(json.energyUsage),
       super.fromJsonObject();
 }

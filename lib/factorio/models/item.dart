@@ -1,6 +1,6 @@
 part of 'models.dart';
 
-abstract class Item extends UsableInRecipes {
+abstract class Item extends PrototypeWithIcon with Craftable {
   @override
   ItemJson get _json;
 
@@ -20,37 +20,49 @@ abstract class Item extends UsableInRecipes {
   final List<ItemProduct> rocketLaunchProducts;
 
   // Late fields
-  late final Entity? placeResult;
+  Entity? get placeResult => _placeResult;
 
-  late final Item? burntResult;
+  Item? get burntResult => _burntResult;
 
-  late final Item? spoilResult;
-  late final Quality? spoilQualityMin;
-  late final Quality? spoilQualityMax;
+  Item? get spoilResult => _spoilResult;
+  Quality? get spoilQualityMin => _spoilQualityMin;
+  Quality? get spoilQualityMax => _spoilQualityMax;
 
-  late final double weight;
+  double get weight => _weight;
 
-  Item._fromJsonObject(super.database, ItemJson super.json)
+  @override
+  late final List<Recipe> _consumedBy;
+  @override
+  late final List<Recipe> _producedBy;
+
+  late final Entity? _placeResult;
+
+  late final Item? _burntResult;
+
+  late final Item? _spoilResult;
+  late final Quality? _spoilQualityMin;
+  late final Quality? _spoilQualityMax;
+
+  late final double _weight;
+
+  Item._fromJsonObject(ItemJson super.json)
     : fuelValue = _convertStringToEnergy(json.fuelValue),
       rocketLaunchProducts = List.unmodifiableOf(
         (json.rocketLaunchProducts ?? const []).map(
-          (productJson) => ItemProduct.fromJsonObject(database, productJson),
+          (productJson) => ItemProduct.fromJsonObject(productJson),
         ),
       ),
       super.fromJsonObject();
 
-  factory Item.fromJsonObject(Database database, ItemJson json) =>
-      switch (json.type) {
-        'module' => Module.fromJsonObject(database, json as ModuleJson),
-        _ => _ItemImpl.fromJsonObject(database, json),
-      };
+  factory Item.fromJsonObject(ItemJson json) => switch (json.type) {
+    'module' => Module.fromJsonObject(json as ModuleJson),
+    _ => _ItemImpl.fromJsonObject(json),
+  };
 }
 
 class _ItemImpl extends Item {
   @override
   final ItemJson _json;
 
-  _ItemImpl.fromJsonObject(super.database, super.json)
-    : _json = json,
-      super._fromJsonObject();
+  _ItemImpl.fromJsonObject(super.json) : _json = json, super._fromJsonObject();
 }

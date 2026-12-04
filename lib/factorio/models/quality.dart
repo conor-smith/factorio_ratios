@@ -61,10 +61,13 @@ class Quality extends PrototypeWithIcon {
   int get labModuleSlotsBonus => _json.labModuleSlotsBonus ?? level;
 
   // Late fields
-  late final Quality? next;
-  late final Quality? previous;
+  Quality? get next => _next;
+  Quality? get previous => _previous;
 
-  Quality.fromJsonObject(super.database, QualityJson super.json)
+  late final Quality? _next;
+  late final Quality? _previous;
+
+  Quality.fromJsonObject(QualityJson super.json)
     : _json = json,
       super.fromJsonObject();
 }

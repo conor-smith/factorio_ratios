@@ -28,9 +28,6 @@ class Recipe extends PrototypeWithIcon {
   bool get allowPollution => _json.allowPollution ?? true;
   bool get allowQuality => _json.allowQuality ?? true;
 
-  List<String> get allowedModuleCategories =>
-      _json.allowedModuleCategories ?? _database.allModuleCategories;
-
   bool get canSetQuality => _json.canSetQuality ?? true;
 
   // Calculated fields
@@ -40,20 +37,28 @@ class Recipe extends PrototypeWithIcon {
   final List<SurfaceCondition>? surfaceConditions;
 
   // Late fields
-  late final UsableInRecipes? mainProduct;
+  Craftable? get mainProduct => _mainProduct;
 
-  late final bool enabled;
+  List<String> get allowedModuleCategories => _allowedModuleCategories;
 
-  Recipe.fromJsonObject(super.database, RecipeJson super.json)
+  bool get enabled => _enabled;
+
+  late final Craftable? _mainProduct;
+
+  late final List<String> _allowedModuleCategories;
+
+  late final bool _enabled;
+
+  Recipe.fromJsonObject(RecipeJson super.json)
     : _json = json,
       ingredients = List.unmodifiableOf(
         (json.ingredients ?? const []).map(
-          (iJson) => Ingredient.fromJsonObject(database, iJson),
+          (iJson) => Ingredient.fromJsonObject(iJson),
         ),
       ),
       results = List.unmodifiable(
         (json.results ?? const []).map(
-          (pJson) => Product.fromJsonObject(database, pJson),
+          (pJson) => Product.fromJsonObject(pJson),
         ),
       ),
       surfaceConditions = json.surfaceConditions != null
@@ -64,22 +69,11 @@ class Recipe extends PrototypeWithIcon {
             )
           : null,
       super.fromJsonObject();
-
-  @override
-  ItemSubgroup? _determineSubgroup() {
-    if (_json.subgroup == null) {
-      return mainProduct?.subgroup ?? super._determineSubgroup();
-    } else {
-      return super._determineSubgroup();
-    }
-  }
 }
 
 abstract class Ingredient {
-  final Database _database;
-
   IngredientJson get _json;
-  UsableInRecipes get item;
+  Craftable get item;
 
   // Delegated fields
   String get type => _json.type;
@@ -87,19 +81,12 @@ abstract class Ingredient {
   double get amount => _json.amount;
   double get ignoredByStats => _json.ignoredByStats ?? 0;
 
-  Ingredient._fromJsonObject(this._database);
+  Ingredient();
 
-  factory Ingredient.fromJsonObject(Database database, IngredientJson json) =>
-      switch (json.type) {
-        'item' => ItemIngredient.fromJsonObject(
-          database,
-          json as ItemIngredientJson,
-        ),
-        _ => FluidIngredient.fromJsonObject(
-          database,
-          json as FluidIngredientJson,
-        ),
-      };
+  factory Ingredient.fromJsonObject(IngredientJson json) => switch (json.type) {
+    'item' => ItemIngredient.fromJsonObject(json as ItemIngredientJson),
+    _ => FluidIngredient.fromJsonObject(json as FluidIngredientJson),
+  };
 }
 
 class ItemIngredient extends Ingredient {
@@ -112,13 +99,17 @@ class ItemIngredient extends Ingredient {
 
   // Late fields
   @override
-  late final Item item;
+  Item get item => _item;
 
-  late final Quality? qualityMin;
-  late final Quality? qualityMax;
+  Quality? get qualityMin => _qualityMin;
+  Quality? get qualityMax => _qualityMax;
 
-  ItemIngredient.fromJsonObject(super.database, this._json)
-    : super._fromJsonObject();
+  late final Item _item;
+
+  late final Quality? _qualityMin;
+  late final Quality? _qualityMax;
+
+  ItemIngredient.fromJsonObject(this._json);
 }
 
 class FluidIngredient extends Ingredient {
@@ -133,17 +124,16 @@ class FluidIngredient extends Ingredient {
 
   // Late fields
   @override
-  late final Fluid item;
+  Fluid get item => _item;
 
-  FluidIngredient.fromJsonObject(super.database, this._json)
-    : super._fromJsonObject();
+  late final Fluid _item;
+
+  FluidIngredient.fromJsonObject(this._json);
 }
 
 abstract class Product {
-  final Database _database;
-
   ProductJson get _json;
-  UsableInRecipes get item;
+  Craftable get item;
 
   // Delegated fields
   String get type => _json.type;
@@ -161,13 +151,12 @@ abstract class Product {
   SharedProbabilityDefinition get sharedProbability =>
       _json.sharedProbability ?? const SharedProbabilityDefinition(0, 1);
 
-  Product._fromJsonObject(this._database);
+  Product();
 
-  factory Product.fromJsonObject(Database database, ProductJson json) =>
-      switch (json.type) {
-        'item' => ItemProduct.fromJsonObject(database, json as ItemProductJson),
-        _ => FluidProduct.fromJsonObject(database, json as FluidProductJson),
-      };
+  factory Product.fromJsonObject(ProductJson json) => switch (json.type) {
+    'item' => ItemProduct.fromJsonObject(json as ItemProductJson),
+    _ => FluidProduct.fromJsonObject(json as FluidProductJson),
+  };
 }
 
 class ItemProduct extends Product {
@@ -186,13 +175,17 @@ class ItemProduct extends Product {
 
   // Late fields
   @override
-  late final Item item;
+  Item get item => _item;
 
-  late final Quality? qualityMin;
-  late final Quality? qualityMax;
+  Quality? get qualityMin => _qualityMin;
+  Quality? get qualityMax => _qualityMax;
 
-  ItemProduct.fromJsonObject(super.database, this._json)
-    : super._fromJsonObject();
+  late final Item _item;
+
+  late final Quality? _qualityMin;
+  late final Quality? _qualityMax;
+
+  ItemProduct.fromJsonObject(this._json);
 }
 
 class FluidProduct extends Product {
@@ -204,10 +197,11 @@ class FluidProduct extends Product {
 
   // Late fields
   @override
-  late final Fluid item;
+  Fluid get item => _item;
 
-  FluidProduct.fromJsonObject(super.database, this._json)
-    : super._fromJsonObject();
+  late final Fluid _item;
+
+  FluidProduct.fromJsonObject(this._json);
 }
 
 class SurfaceCondition {

@@ -10,11 +10,11 @@ class Technology extends PrototypeWithIcon {
   // Calculated fields
   final List<Modifier> effects;
 
-  Technology.fromObjectJson(super.database, TechnologyJson super.json)
+  Technology.fromObjectJson(TechnologyJson super.json)
     : _json = json,
       effects = List.unmodifiableOf(
         (json.effects ?? const []).map(
-          (mJson) => Modifier.fromJsonObject(database, mJson),
+          (mJson) => Modifier.fromJsonObject(mJson),
         ),
       ),
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.technology);
@@ -28,14 +28,12 @@ abstract class Modifier {
 
   const Modifier();
 
-  factory Modifier.fromJsonObject(Database database, ModifierJson json) =>
-      switch (json.type) {
-        'unlock-recipe' => UnlockRecipeModifier.fromJsonObject(
-          database,
-          json as UnlockRecipeModifierJson,
-        ),
-        _ => _ModifierImpl.fromJsonObject(json),
-      };
+  factory Modifier.fromJsonObject(ModifierJson json) => switch (json.type) {
+    'unlock-recipe' => UnlockRecipeModifier.fromJsonObject(
+      json as UnlockRecipeModifierJson,
+    ),
+    _ => _ModifierImpl.fromJsonObject(json),
+  };
 }
 
 class _ModifierImpl extends Modifier {
@@ -46,12 +44,11 @@ class _ModifierImpl extends Modifier {
 }
 
 class UnlockRecipeModifier extends Modifier {
-  final Database _database;
   @override
   final UnlockRecipeModifierJson _json;
 
   // Late fields
   late final Recipe recipe;
 
-  UnlockRecipeModifier.fromJsonObject(this._database, this._json);
+  UnlockRecipeModifier.fromJsonObject(this._json);
 }
