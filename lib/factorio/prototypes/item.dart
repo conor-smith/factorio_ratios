@@ -1,4 +1,4 @@
-part of 'models.dart';
+part of 'prototypes.dart';
 
 abstract class Item extends PrototypeWithIcon with Craftable {
   @override

@@ -1,4 +1,4 @@
-part of 'models.dart';
+part of 'prototypes.dart';
 
 class Fluid extends PrototypeWithIcon with Craftable {
   @override

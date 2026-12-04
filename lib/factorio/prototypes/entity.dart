@@ -1,4 +1,4 @@
-part of 'models.dart';
+part of 'prototypes.dart';
 
 abstract class Entity extends PrototypeWithIcon {
   @override
