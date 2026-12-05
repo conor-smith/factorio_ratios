@@ -1,6 +1,6 @@
 part of 'prototypes.dart';
 
-class Pump extends Entity {
+class Pump extends Entity implements PoweredEntity {
   @override
   final PumpJson _json;
 
@@ -9,6 +9,7 @@ class Pump extends Entity {
 
   // Calculated fields
   final FluidBox fluidBox;
+  @override
   final EnergySource energySource;
   final double energyUsage;
 
@@ -18,4 +19,15 @@ class Pump extends Entity {
       energySource = EnergySource.fromObjectJson(json.energySource),
       energyUsage = _convertStringToEnergy(json.energyUsage),
       super.fromJsonObject();
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    fluidBox._buildRelationships(database);
+    energySource._buildRelationships(database, complexRelationships);
+  }
 }

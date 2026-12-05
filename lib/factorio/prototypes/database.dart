@@ -1,0 +1,237 @@
+part of 'prototypes.dart';
+
+class Database {
+  final Map<String, Beacon> beacons;
+  final Map<String, CraftingMachine> craftingMachines;
+  final Map<String, Fluid> fluids;
+  final Map<String, ItemGroup> groups;
+  final Map<String, Item> items;
+  final Map<String, MiningDrill> miningDrills;
+  final Map<String, Module> modules;
+  final Map<String, OffshorePump> offshorePumps;
+  final Map<String, Pump> pumps;
+  final Map<String, Quality> qualities;
+  final Map<String, Recipe> recipes;
+  final Map<String, ResourceEntity> resources;
+  final Map<String, ItemSubgroup> subgroups;
+  final Map<String, Surface> surfaces;
+  final Map<String, Technology> technologies;
+  final Map<String, CargoWagon> cargoWagons;
+  final Map<String, FluidWagon> fluidWagons;
+
+  final Map<String, Entity> entities;
+  final Map<String, Craftable> craftables;
+
+  final Quality defaultQuality;
+
+  Database._({
+    required Map<String, Beacon> beacons,
+    required Map<String, CraftingMachine> craftingMachines,
+    required Map<String, Fluid> fluids,
+    required Map<String, ItemGroup> groups,
+    required Map<String, Item> items,
+    required Map<String, MiningDrill> miningDrills,
+    required Map<String, OffshorePump> offshorePumps,
+    required Map<String, Pump> pumps,
+    required Map<String, Quality> qualities,
+    required Map<String, Recipe> recipes,
+    required Map<String, ResourceEntity> resources,
+    required Map<String, ItemSubgroup> subgroups,
+    required Map<String, Surface> surfaces,
+    required Map<String, Technology> technologies,
+    required Map<String, CargoWagon> cargoWagons,
+    required Map<String, FluidWagon> fluidWagons,
+  }) : beacons = Map.unmodifiableOf(beacons),
+       craftingMachines = Map.unmodifiableOf(craftingMachines),
+       fluids = Map.unmodifiableOf(fluids),
+       groups = Map.unmodifiableOf(groups),
+       items = Map.unmodifiableOf(items),
+       miningDrills = Map.unmodifiableOf(miningDrills),
+       modules = Map.unmodifiableOf(
+         (Map.of(items)..removeWhere((_, item) => item is! Module)).cast(),
+       ),
+       offshorePumps = Map.unmodifiableOf(offshorePumps),
+       pumps = Map.unmodifiableOf(pumps),
+       qualities = Map.unmodifiableOf(qualities),
+       recipes = Map.unmodifiableOf(recipes),
+       resources = Map.unmodifiableOf(resources),
+       subgroups = Map.unmodifiableOf(subgroups),
+       surfaces = Map.unmodifiableOf(surfaces),
+       technologies = Map.unmodifiableOf(technologies),
+       cargoWagons = Map.unmodifiableOf(cargoWagons),
+       fluidWagons = Map.unmodifiableOf(fluidWagons),
+       entities = Map.unmodifiableOf(
+         Map.of(beacons)
+           ..addAll(craftingMachines)
+           ..addAll(miningDrills)
+           ..addAll(offshorePumps)
+           ..addAll(pumps)
+           ..addAll(resources)
+           ..addAll(cargoWagons)
+           ..addAll(fluidWagons),
+       ),
+       craftables = Map.unmodifiableOf(Map.of(items)..addAll(fluids)),
+       defaultQuality = qualities['normal']! {
+    Map<String, Set<Recipe>> craftingCategoriesToRecipes = {};
+    Map<String, Set<CraftingMachine>> craftingCategoriesToMachines = {};
+
+    Map<String, Set<Item>> fuelCategoriesToItems = {};
+    Map<String, Set<Entity>> fuelCategoriesToEntities = {};
+
+    Map<Craftable, Set<Recipe>> itemsToConsumedBy = {};
+    Map<Craftable, Set<Recipe>> itemsToProducedBy = {};
+
+    Map<String, Set<MiningDrill>> resourceCategoriesToDrills = {};
+    Map<String, Set<ResourceEntity>> resourceCategoriesToResources = {};
+
+    for (var recipe in recipes.values) {
+      for (var craftingCat in recipe.categories) {
+        craftingCategoriesToRecipes.update(
+          craftingCat,
+          (catRecipes) => catRecipes..add(recipe),
+          ifAbsent: () => {recipe},
+        );
+      }
+
+      for (var ingredient in recipe.ingredients) {
+        itemsToConsumedBy.update(
+          craftables[ingredient._json.name]!,
+          (consumers) => consumers..add(recipe),
+          ifAbsent: () => {recipe},
+        );
+      }
+      for (var product in recipe.results) {
+        itemsToProducedBy.update(
+          craftables[product._json.name]!,
+          (producers) => producers..add(recipe),
+          ifAbsent: () => {recipe},
+        );
+      }
+    }
+    for (var craftingMachine in craftingMachines.values) {
+      for (var craftingCat in craftingMachine.craftingCategories) {
+        craftingCategoriesToMachines.update(
+          craftingCat,
+          (catMachines) => catMachines..add(craftingMachine),
+          ifAbsent: () => {craftingMachine},
+        );
+      }
+    }
+
+    for (var fuelItem in items.values.where((item) => item.fuelValue > 0)) {
+      for (var fuelCat in fuelItem.fuelCategories) {
+        fuelCategoriesToItems.update(
+          fuelCat,
+          (catItems) => catItems..add(fuelItem),
+          ifAbsent: () => {fuelItem},
+        );
+      }
+    }
+    for (var poweredEntity in entities.values.whereType<PoweredEntity>().where(
+      (entity) => entity.energySource.type == EnergySourceType.burner,
+    )) {
+      for (var fuelCat
+          in (poweredEntity.energySource as BurnerEnergySource)
+              .fuelCategories) {
+        fuelCategoriesToEntities.update(
+          fuelCat,
+          (fuelledEntities) => fuelledEntities..add(poweredEntity),
+          ifAbsent: () => {poweredEntity},
+        );
+      }
+    }
+
+    for (var drill in miningDrills.values) {
+      for (var resourceCat in drill.resourceCategories) {
+        resourceCategoriesToDrills.update(
+          resourceCat,
+          (catDrills) => catDrills..add(drill),
+          ifAbsent: () => {drill},
+        );
+      }
+    }
+    for (var resource in resources.values) {
+      resourceCategoriesToResources.update(
+        resource.category,
+        (catResources) => catResources..add(resource),
+        ifAbsent: () => {resource},
+      );
+    }
+
+    var complexRelationships = _ComplexRelationships(
+      allModuleCategories: modules.values.map((module) => module.category),
+      craftingCategoriesToMachines: craftingCategoriesToMachines,
+      craftingCategoriesToRecipes: craftingCategoriesToRecipes,
+      fuelCategoriesToItems: fuelCategoriesToItems,
+      fuelCategoriesToEntities: fuelCategoriesToEntities,
+      itemsToConsumedBy: itemsToConsumedBy,
+      itemsToProducedBy: itemsToProducedBy,
+      resourceCategoriesToDrills: resourceCategoriesToDrills,
+      resourceCategoriesToResources: resourceCategoriesToResources,
+    );
+
+    for (Prototype prototype in [
+      ...beacons.values,
+      ...craftingMachines.values,
+      ...fluids.values,
+      ...groups.values,
+      ...items.values,
+      ...miningDrills.values,
+      ...offshorePumps.values,
+      ...pumps.values,
+      ...qualities.values,
+      ...recipes.values,
+      ...resources.values,
+      ...subgroups.values,
+      ...surfaces.values,
+      ...technologies.values,
+      ...cargoWagons.values,
+      ...fluidWagons.values,
+    ]) {
+      prototype._buildRelationships(this, complexRelationships);
+    }
+  }
+}
+
+class _ComplexRelationships {
+  final Set<String> allModuleCategories;
+
+  final Map<String, Set<CraftingMachine>> craftingCategoriesToMachines;
+  final Map<String, Set<Recipe>> craftingCategoriesToRecipes;
+
+  final Map<String, Set<Item>> fuelCategoriesToItems;
+  final Map<String, Set<Entity>> fuelCategoriesToEntities;
+
+  final Map<Craftable, Set<Recipe>> itemsToConsumedBy;
+  final Map<Craftable, Set<Recipe>> itemsToProducedBy;
+
+  final Map<String, Set<MiningDrill>> resourceCategoriesToDrills;
+  final Map<String, Set<ResourceEntity>> resourceCategoriesToResources;
+
+  _ComplexRelationships({
+    required Iterable<String> allModuleCategories,
+    required this.craftingCategoriesToMachines,
+    required this.craftingCategoriesToRecipes,
+    required this.fuelCategoriesToItems,
+    required this.fuelCategoriesToEntities,
+    required this.itemsToConsumedBy,
+    required this.itemsToProducedBy,
+    required this.resourceCategoriesToDrills,
+    required this.resourceCategoriesToResources,
+  }) : allModuleCategories = Set.unmodifiable(allModuleCategories) {
+    makeInternalSetsUnmodifiable(craftingCategoriesToMachines);
+    makeInternalSetsUnmodifiable(craftingCategoriesToRecipes);
+
+    makeInternalSetsUnmodifiable(fuelCategoriesToItems);
+    makeInternalSetsUnmodifiable(fuelCategoriesToEntities);
+
+    makeInternalSetsUnmodifiable(itemsToConsumedBy);
+    makeInternalSetsUnmodifiable(itemsToProducedBy);
+
+    makeInternalSetsUnmodifiable(resourceCategoriesToDrills);
+    makeInternalSetsUnmodifiable(resourceCategoriesToResources);
+  }
+
+  void makeInternalSetsUnmodifiable<K, T>(Map<K, Set<T>> toUpdate) =>
+      toUpdate.updateAll((_, elements) => Set.unmodifiable(elements));
+}

@@ -1,13 +1,11 @@
 part of 'prototypes.dart';
 
-abstract class Item extends PrototypeWithIcon with Craftable {
+abstract class Item extends PrototypeWithIcon implements Craftable {
   @override
   ItemJson get _json;
 
   // Delegated fields
   int get stackSize => _json.stackSize;
-
-  List<String>? get fuelCategories => _json.fuelCategories;
 
   int get spoilQualityChange => _json.spoilQualityChange ?? 0;
 
@@ -15,11 +13,19 @@ abstract class Item extends PrototypeWithIcon with Craftable {
   bool get qualityAffectsSpoilTicks => _json.qualityAffectsSpoilTicks ?? true;
 
   // Calculated fields
+  final Set<String> fuelCategories;
   final double fuelValue;
 
   final List<ItemProduct> rocketLaunchProducts;
 
   // Late fields
+  @override
+  Set<Recipe> get consumedBy => _consumedBy;
+  @override
+  Set<Recipe> get producedBy => _producedBy;
+
+  Set<Entity> get consumedAsFuelBy => _consumedAsFuelBy;
+
   Entity? get placeResult => _placeResult;
 
   Item? get burntResult => _burntResult;
@@ -30,10 +36,10 @@ abstract class Item extends PrototypeWithIcon with Craftable {
 
   double get weight => _weight;
 
-  @override
-  late final List<Recipe> _consumedBy;
-  @override
-  late final List<Recipe> _producedBy;
+  late final Set<Recipe> _consumedBy;
+  late final Set<Recipe> _producedBy;
+
+  late final Set<Entity> _consumedAsFuelBy;
 
   late final Entity? _placeResult;
 
@@ -46,7 +52,10 @@ abstract class Item extends PrototypeWithIcon with Craftable {
   late final double _weight;
 
   Item._fromJsonObject(ItemJson super.json)
-    : fuelValue = _convertStringToEnergy(json.fuelValue),
+    : fuelCategories = json.fuelCategories != null
+          ? Set.unmodifiable(json.fuelCategories!)
+          : const {},
+      fuelValue = _convertStringToEnergy(json.fuelValue),
       rocketLaunchProducts = List.unmodifiableOf(
         (json.rocketLaunchProducts ?? const []).map(
           (productJson) => ItemProduct.fromJsonObject(productJson),
@@ -58,6 +67,36 @@ abstract class Item extends PrototypeWithIcon with Craftable {
     'module' => Module.fromJsonObject(json as ModuleJson),
     _ => _ItemImpl.fromJsonObject(json),
   };
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    for (var rlp in rocketLaunchProducts) {
+      rlp._buildRelationships(database);
+    }
+
+    _consumedBy = complexRelationships.itemsToConsumedBy[this] ?? const {};
+    _producedBy = complexRelationships.itemsToProducedBy[this] ?? const {};
+
+    _consumedAsFuelBy = Set.unmodifiable(
+      fuelCategories.expand(
+        (category) =>
+            complexRelationships.fuelCategoriesToEntities[category] ?? const {},
+      ),
+    );
+
+    _placeResult = database.entities[_json.placeResult];
+
+    _burntResult = database.items[_json.burntResult];
+
+    _spoilResult = database.items[_json.spoilResult];
+    _spoilQualityMin = database.qualities[_json.spoilQualityMin];
+    _spoilQualityMax = database.qualities[_json.spoilQualityMax];
+  }
 }
 
 class _ItemImpl extends Item {

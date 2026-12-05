@@ -18,6 +18,18 @@ class Technology extends PrototypeWithIcon {
         ),
       ),
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.technology);
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    for (var effect in effects) {
+      effect._buildRelationships(database);
+    }
+  }
 }
 
 abstract class Modifier {
@@ -34,6 +46,8 @@ abstract class Modifier {
     ),
     _ => _ModifierImpl.fromJsonObject(json),
   };
+
+  void _buildRelationships(Database database) {}
 }
 
 class _ModifierImpl extends Modifier {
@@ -48,7 +62,13 @@ class UnlockRecipeModifier extends Modifier {
   final UnlockRecipeModifierJson _json;
 
   // Late fields
-  late final Recipe recipe;
+  Recipe get recipe => _recipe;
+
+  late final Recipe _recipe;
 
   UnlockRecipeModifier.fromJsonObject(this._json);
+
+  @override
+  void _buildRelationships(Database database) =>
+      _recipe = database.recipes[_json.recipe]!;
 }

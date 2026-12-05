@@ -29,7 +29,7 @@ class BeaconJson extends EntityJson {
         json['allowed_module_categories'],
       ),
       profile = _deserialiseProfile(json['profile']),
-      beaconCounter = json['beacon_counter']?.toDouble(),
+      beaconCounter = json['beacon_counter'],
       super.fromJson();
 }
 

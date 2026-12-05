@@ -6,16 +6,15 @@ class Recipe extends PrototypeWithIcon {
   @override
   final RecipeJson _json;
 
+  // Fields that may be delegated to mainProduct
+  @override
+  String get order => _json.order ?? mainProduct?.order ?? super.order;
+  @override
+  Icon get icon => _json.hasIcon ? super.icon : mainProduct?.icon ?? super.icon;
+  @override
+  ItemSubgroup? get subgroup => super.subgroup ?? mainProduct?.subgroup;
+
   // Delegated fields
-  @override
-  String get order => _json.order ?? mainProduct?.order ?? '';
-
-  @override
-  List<IconData> get icons =>
-      _json.hasIcon ? super.icons : mainProduct?.icons ?? super.icons;
-
-  List<String> get categories => _json.categories ?? const ['crafting'];
-
   double get energyRequired => _json.energyRequired ?? 0.5;
   double get emissionsMultiplier => _json.emissionsMultiplier ?? 1;
   double get maximumProductivity => _json.maximumProductivity ?? 3;
@@ -31,26 +30,37 @@ class Recipe extends PrototypeWithIcon {
   bool get canSetQuality => _json.canSetQuality ?? true;
 
   // Calculated fields
+  final Set<String> categories;
+
   final List<Ingredient> ingredients;
   final List<Product> results;
 
   final List<SurfaceCondition>? surfaceConditions;
 
   // Late fields
+  Set<CraftingMachine> get allowedCraftingMachines => _allowedCraftingMachines;
+  Set<Surface> get allowedSurfaces => _allowedSurfaces;
+
   Craftable? get mainProduct => _mainProduct;
 
-  List<String> get allowedModuleCategories => _allowedModuleCategories;
+  Set<String> get allowedModuleCategories => _allowedModuleCategories;
 
   bool get enabled => _enabled;
 
+  late final Set<CraftingMachine> _allowedCraftingMachines;
+  late final Set<Surface> _allowedSurfaces;
+
   late final Craftable? _mainProduct;
 
-  late final List<String> _allowedModuleCategories;
+  late final Set<String> _allowedModuleCategories;
 
   late final bool _enabled;
 
   Recipe.fromJsonObject(RecipeJson super.json)
     : _json = json,
+      categories = json.categories != null
+          ? Set.unmodifiable(json.categories!)
+          : const {'crafting'},
       ingredients = List.unmodifiableOf(
         (json.ingredients ?? const []).map(
           (iJson) => Ingredient.fromJsonObject(iJson),
@@ -69,14 +79,79 @@ class Recipe extends PrototypeWithIcon {
             )
           : null,
       super.fromJsonObject();
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    for (var ingredient in ingredients) {
+      ingredient._buildRelationships(database);
+    }
+    for (var product in results) {
+      product._buildRelationships(database);
+    }
+
+    _allowedCraftingMachines = Set.unmodifiable(
+      categories.expand(
+        (category) =>
+            complexRelationships.craftingCategoriesToMachines[category] ??
+            const {},
+      ),
+    );
+    // TODO - optimise?
+    _allowedSurfaces = surfaceConditions == null
+        ? Set.unmodifiable(database.surfaces.values)
+        : Set.unmodifiable(
+            database.surfaces.values.where(
+              (surface) => surfaceConditions!.every((condition) {
+                var surfaceProperty =
+                    surface.surfaceProperties[condition.property];
+
+                return surfaceProperty != null &&
+                    surfaceProperty >= condition.min &&
+                    surfaceProperty <= condition.max;
+              }),
+            ),
+          );
+
+    if (_json.mainProduct != null) {
+      _mainProduct = database.craftables[_json.mainProduct]!;
+    } else if (results.length == 1) {
+      _mainProduct = results[0].item;
+    } else {
+      _mainProduct = null;
+    }
+
+    _allowedModuleCategories = _json.allowedModuleCategories != null
+        ? Set.unmodifiable(_json.allowedModuleCategories!)
+        : complexRelationships.allModuleCategories;
+
+    // True if _json.enabled is null or true
+    if (_json.enabled != false) {
+      _enabled = true;
+    } else {
+      // TODO - Optimise this maybe
+      _enabled = database.technologies.values.any(
+        (technology) =>
+            technology.enabled &&
+            technology.effects.whereType<UnlockRecipeModifier>().any(
+              (unlockRecipeModifier) =>
+                  unlockRecipeModifier._json.recipe == name,
+            ),
+      );
+    }
+  }
 }
 
 abstract class Ingredient {
   IngredientJson get _json;
   Craftable get item;
+  ProductType get type;
 
   // Delegated fields
-  String get type => _json.type;
   String get name => _json.name;
   double get amount => _json.amount;
   double get ignoredByStats => _json.ignoredByStats ?? 0;
@@ -87,11 +162,15 @@ abstract class Ingredient {
     'item' => ItemIngredient.fromJsonObject(json as ItemIngredientJson),
     _ => FluidIngredient.fromJsonObject(json as FluidIngredientJson),
   };
+
+  void _buildRelationships(Database database);
 }
 
 class ItemIngredient extends Ingredient {
   @override
   final ItemIngredientJson _json;
+  @override
+  ProductType get type => ProductType.item;
 
   // Delegated fields
   int get qualityChange => _json.qualityChange ?? 0;
@@ -110,11 +189,21 @@ class ItemIngredient extends Ingredient {
   late final Quality? _qualityMax;
 
   ItemIngredient.fromJsonObject(this._json);
+
+  @override
+  void _buildRelationships(Database database) {
+    _item = database.items[_json.name]!;
+
+    _qualityMin = database.qualities[_json.qualityMin];
+    _qualityMax = database.qualities[_json.qualityMax];
+  }
 }
 
 class FluidIngredient extends Ingredient {
   @override
   final FluidIngredientJson _json;
+  @override
+  ProductType get type => ProductType.fluid;
 
   // Delegated fields
   double get minimumTemperature =>
@@ -129,14 +218,18 @@ class FluidIngredient extends Ingredient {
   late final Fluid _item;
 
   FluidIngredient.fromJsonObject(this._json);
+
+  @override
+  void _buildRelationships(Database database) =>
+      _item = database.fluids[_json.name]!;
 }
 
 abstract class Product {
   ProductJson get _json;
   Craftable get item;
+  ProductType get type;
 
   // Delegated fields
-  String get type => _json.type;
   String get name => _json.name;
 
   double? get amount => _json.amount;
@@ -157,11 +250,15 @@ abstract class Product {
     'item' => ItemProduct.fromJsonObject(json as ItemProductJson),
     _ => FluidProduct.fromJsonObject(json as FluidProductJson),
   };
+
+  void _buildRelationships(Database database);
 }
 
 class ItemProduct extends Product {
   @override
   final ItemProductJson _json;
+  @override
+  ProductType get type => ProductType.item;
 
   // Delegated fields
   double get extraCountFraction => _json.extraCountFraction ?? 0;
@@ -186,11 +283,21 @@ class ItemProduct extends Product {
   late final Quality? _qualityMax;
 
   ItemProduct.fromJsonObject(this._json);
+
+  @override
+  void _buildRelationships(Database database) {
+    _item = database.items[_json.name]!;
+
+    _qualityMin = database.qualities[_json.qualityMin];
+    _qualityMax = database.qualities[_json.qualityMax];
+  }
 }
 
 class FluidProduct extends Product {
   @override
   final FluidProductJson _json;
+  @override
+  ProductType get type => ProductType.fluid;
 
   // Delegated fields
   double get temperature => _json.temperature ?? item.defaultTemperature;
@@ -202,6 +309,10 @@ class FluidProduct extends Product {
   late final Fluid _item;
 
   FluidProduct.fromJsonObject(this._json);
+
+  @override
+  void _buildRelationships(Database database) =>
+      _item = database.fluids[_json.name]!;
 }
 
 class SurfaceCondition {
@@ -214,3 +325,5 @@ class SurfaceCondition {
 
   SurfaceCondition.fromJsonObject(this._json);
 }
+
+enum ProductType { item, fluid }

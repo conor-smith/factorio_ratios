@@ -1,6 +1,6 @@
 part of 'prototypes.dart';
 
-class Fluid extends PrototypeWithIcon with Craftable {
+class Fluid extends PrototypeWithIcon implements Craftable {
   @override
   final FluidJson _json;
 
@@ -16,9 +16,12 @@ class Fluid extends PrototypeWithIcon with Craftable {
 
   // Late fields
   @override
-  late final List<Recipe> _consumedBy;
+  Set<Recipe> get consumedBy => _consumedBy;
   @override
-  late final List<Recipe> _producedBy;
+  Set<Recipe> get producedBy => _producedBy;
+
+  late final Set<Recipe> _consumedBy;
+  late final Set<Recipe> _producedBy;
 
   Fluid.fromJsonObject(FluidJson super.json)
     : _json = json,
@@ -28,6 +31,19 @@ class Fluid extends PrototypeWithIcon with Craftable {
           ? SpentFluidSpecification.fromJsonObject(json.spentFluid!)
           : null,
       super.fromJsonObject();
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    spentFluid?._buildRelationship(database);
+
+    _consumedBy = complexRelationships.itemsToConsumedBy[this] ?? const {};
+    _producedBy = complexRelationships.itemsToProducedBy[this] ?? const {};
+  }
 }
 
 class SpentFluidSpecification {
@@ -43,6 +59,9 @@ class SpentFluidSpecification {
   late final Fluid _fluid;
 
   SpentFluidSpecification.fromJsonObject(this._json);
+
+  void _buildRelationship(Database database) =>
+      _fluid = database.fluids[_json.name]!;
 }
 
 class FluidBox {
@@ -54,4 +73,7 @@ class FluidBox {
   late final Fluid? _filter;
 
   FluidBox.fromJsonObject(this._json);
+
+  void _buildRelationships(Database database) =>
+      _filter = database.fluids[_json.filter];
 }

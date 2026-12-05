@@ -14,7 +14,9 @@ abstract class Entity extends PrototypeWithIcon {
   final List<ItemToPlace> placeableBy;
 
   // Late fields
-  late final Entity? nextUpgrade;
+  Entity? get nextUpgrade => _nextUpgrade;
+
+  late final Entity? _nextUpgrade;
 
   Entity.fromJsonObject(EntityJson super.json)
     : minable = json.minable != null
@@ -27,6 +29,26 @@ abstract class Entity extends PrototypeWithIcon {
         ),
       ),
       super.fromJsonObject();
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    minable?._buildRelationships(database);
+
+    for (var toPlace in placeableBy) {
+      toPlace._buildRelationships(database);
+    }
+
+    _nextUpgrade = database.entities[_json.nextUpgrade];
+  }
+}
+
+abstract class PoweredEntity implements Entity {
+  EnergySource get energySource;
 }
 
 class MinableProperties {
@@ -41,7 +63,9 @@ class MinableProperties {
   final List<Product> results;
 
   // Late fields
-  late final Fluid? requiredFluid;
+  Fluid? get requiredFluid => _requiredFluid;
+
+  late final Fluid? _requiredFluid;
 
   MinableProperties.fromJsonObject(this._json)
     : results = _json.results != null
@@ -58,6 +82,14 @@ class MinableProperties {
               ),
             ])
           : const [];
+
+  void _buildRelationships(Database database) {
+    _requiredFluid = database.fluids[_json.requiredFluid];
+
+    for (var result in results) {
+      result._buildRelationships(database);
+    }
+  }
 }
 
 class ItemToPlace {
@@ -67,7 +99,12 @@ class ItemToPlace {
   int get count => _json.count;
 
   // Late fields
-  late final Item item;
+  Item get item => _item;
+
+  late final Item _item;
 
   ItemToPlace.fromJsonObject(this._json);
+
+  void _buildRelationships(Database database) =>
+      _item = database.items[_json.item]!;
 }

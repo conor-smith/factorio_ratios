@@ -5,6 +5,7 @@ import 'package:factorio_ratios/utility/collections.dart';
 part 'beacon.dart';
 part 'belt.dart';
 part 'crafting_machine.dart';
+part 'database.dart';
 part 'entity.dart';
 part 'fluid.dart';
 part 'group.dart';
@@ -35,12 +36,6 @@ const Map<String, double> _multipliers = {
   "Q": 1.0e30,
 };
 
-class Database {
-  final Map<String, ItemSubgroup> subgroups = {};
-
-  List<String> get allModuleCategories => throw UnimplementedError();
-}
-
 abstract class Prototype {
   PrototypeJson get _json;
 
@@ -54,6 +49,11 @@ abstract class Prototype {
   ItemSubgroup? get subgroup => _subgroup;
 
   late final ItemSubgroup? _subgroup;
+
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) => _subgroup = database.subgroups[_json.subgroup];
 }
 
 abstract class PrototypeWithIcon extends Prototype {
@@ -68,15 +68,9 @@ abstract class PrototypeWithIcon extends Prototype {
   }) : icon = Icon.fromJsonObject(json, expectedIconSize);
 }
 
-mixin Craftable on PrototypeWithIcon {
-  List<Recipe> get consumedBy => _consumedBy;
-  List<Recipe> get producedBy => _producedBy;
-
-  List<Recipe> get _consumedBy;
-  List<Recipe> get _producedBy;
-
-  set _consumedBy(List<Recipe> recipeList);
-  set _producedBy(List<Recipe> recipeList);
+abstract class Craftable implements PrototypeWithIcon {
+  Set<Recipe> get consumedBy;
+  Set<Recipe> get producedBy;
 }
 
 enum EffectType {
@@ -86,7 +80,7 @@ enum EffectType {
   pollution,
   quality;
 
-  EffectType fromJsonString(String jsonString) => switch (jsonString) {
+  static EffectType fromJsonString(String jsonString) => switch (jsonString) {
     'speed' => EffectType.speed,
     'productivity' => EffectType.productivity,
     'consumption' => EffectType.consumption,

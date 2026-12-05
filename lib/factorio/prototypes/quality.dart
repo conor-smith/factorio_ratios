@@ -70,4 +70,17 @@ class Quality extends PrototypeWithIcon {
   Quality.fromJsonObject(QualityJson super.json)
     : _json = json,
       super.fromJsonObject();
+
+  @override
+  void _buildRelationships(
+    Database database,
+    _ComplexRelationships complexRelationships,
+  ) {
+    super._buildRelationships(database, complexRelationships);
+
+    _next = database.qualities[_json.next];
+    _previous = database.qualities.values
+        .where((quality) => quality._json.next == name)
+        .firstOrNull;
+  }
 }
