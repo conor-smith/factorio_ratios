@@ -19,8 +19,9 @@ part 'technology.dart';
 part 'wagon.dart';
 
 class DataDump {
-  final Map<String, CraftingMachineJson> craftingMachines;
+  final Map<String, BeaconJson> beacons;
   final Map<String, BeltJson> belts;
+  final Map<String, CraftingMachineJson> craftingMachines;
   final Map<String, FluidJson> fluids;
   final Map<String, ItemGroupJson> groups;
   final Map<String, ItemJson> items;
@@ -32,11 +33,35 @@ class DataDump {
   final Map<String, ResourceEntityJson> resources;
   final Map<String, ItemSubgroupJson> subgroups;
   final Map<String, SurfaceJson> surfaces;
+  final Map<String, TechnologyJson> technologies;
   final Map<String, CargoWagonJson> cargoWagons;
   final Map<String, FluidWagonJson> fluidWagons;
 
+  late final List<PrototypeJson> allJsonObjects = List.unmodifiableOf([
+    ...beacons.values,
+    ...belts.values,
+    ...craftingMachines.values,
+    ...fluids.values,
+    ...groups.values,
+    ...items.values,
+    ...miningDrills.values,
+    ...offshorePumps.values,
+    ...pumps.values,
+    ...qualities.values,
+    ...recipes.values,
+    ...resources.values,
+    ...subgroups.values,
+    ...surfaces.values,
+    ...technologies.values,
+    ...cargoWagons.values,
+    ...fluidWagons.values,
+  ]);
+
   DataDump.fromJson(Map json)
-    : craftingMachines = _deserialiseJsonMaps(json, const [
+    : beacons = _deserialiseJsonMaps(json, const [
+        'beacon',
+      ], BeaconJson.fromJson),
+      craftingMachines = _deserialiseJsonMaps(json, const [
         'assembling-machine',
         'furnace',
         'rocket-silo',
@@ -88,15 +113,41 @@ class DataDump {
       surfaces = _deserialiseJsonMaps(json, const [
         'surface',
       ], SurfaceJson.fromJson),
+      technologies = _deserialiseJsonMaps(json, const [
+        'technology',
+      ], TechnologyJson.fromJson),
       cargoWagons = _deserialiseJsonMaps(json, const [
         'cargo-wagon',
       ], CargoWagonJson.fromJson),
       fluidWagons = _deserialiseJsonMaps(json, const [
         'fluid-wagon',
       ], FluidWagonJson.fromJson);
+
+  Map<String, dynamic> toJsonWithNulls() {
+    Map<String, dynamic> jsonMap = {};
+
+    for (var jsonObject in allJsonObjects) {
+      jsonMap.update(
+        jsonObject.type,
+        (typeMap) => typeMap..[jsonObject.name] = jsonObject.toJson(),
+        ifAbsent: () => <String, Map<String, dynamic>>{
+          jsonObject.name: jsonObject.toJson(),
+        },
+      );
+    }
+
+    return jsonMap;
+  }
+
+  Map<String, dynamic> toJson() =>
+      _recursivelyRemoveNullsFromMap(toJsonWithNulls());
 }
 
-abstract class PrototypeJson {
+abstract class JsonObject {
+  Map<String, dynamic> toJson();
+}
+
+abstract class PrototypeJson implements JsonObject {
   final String name;
   final String type;
   final String? order;
@@ -111,6 +162,18 @@ abstract class PrototypeJson {
       localisedName = json['localised_name'],
       subgroup = json['subgroup'],
       hidden = json['hidden'];
+
+  Map<String, dynamic> _toJson() => {
+    'name': name,
+    'type': type,
+    'order': order,
+    'localised_name': localisedName,
+    'subgroup': subgroup,
+    'hidden': hidden,
+  };
+
+  @override
+  String toString() => '$type: $name';
 }
 
 abstract class PrototypeWithIconJson extends PrototypeJson {
@@ -128,6 +191,16 @@ abstract class PrototypeWithIconJson extends PrototypeJson {
       icon = json['icon'],
       iconSize = json['icon_size'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> _toJson() => super._toJson()
+    ..addAll({
+      'icons': icons
+          ?.map((iconData) => iconData.toJson())
+          .toList(growable: false),
+      'icon': icon,
+      'icon_size': iconSize,
+    });
 }
 
 Map<String, T> _deserialiseJsonMaps<T extends PrototypeJson>(
@@ -191,5 +264,27 @@ Map<String, double>? _deserialiseStringToDoubleMap(dynamic json) {
     );
   } else {
     return null;
+  }
+}
+
+Map<String, dynamic> _recursivelyRemoveNullsFromMap(
+  Map<String, dynamic> toUpdate,
+) {
+  _removeNulls(toUpdate);
+
+  return toUpdate;
+}
+
+void _removeNulls(dynamic toUpdate) {
+  if (toUpdate is Map) {
+    toUpdate.removeWhere((_, value) => value == null);
+
+    for (var subValue in toUpdate.values) {
+      _removeNulls(subValue);
+    }
+  } else if (toUpdate is List) {
+    for (var item in toUpdate) {
+      _removeNulls(item);
+    }
   }
 }

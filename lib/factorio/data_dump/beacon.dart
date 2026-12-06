@@ -31,6 +31,22 @@ class BeaconJson extends EntityJson {
       profile = _deserialiseProfile(json['profile']),
       beaconCounter = json['beacon_counter'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'energy_usage': energyUsage,
+      'energy_source': energySource.toJson(),
+      'distribution_effectivity': distributionEffectivity,
+      'distribution_effectivity_bonus_per_quality_level':
+          distributionEffectivityBonusPerQualityLevel,
+      'module_slots': moduleSlots,
+      'quality_affects_module_slots': qualityAffectsModuleSlots,
+      'allowed_effects': allowedEffects,
+      'allowed_module_categories': allowedModuleCategories,
+      'profile': profile,
+      'beacon_counter': beaconCounter,
+    });
 }
 
 List<double>? _deserialiseProfile(dynamic json) {

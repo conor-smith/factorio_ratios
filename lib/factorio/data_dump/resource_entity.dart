@@ -6,4 +6,8 @@ class ResourceEntityJson extends EntityJson {
   ResourceEntityJson.fromJson(super.json)
     : category = json['category'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() =>
+      super._toJson()..addAll({'category': category});
 }

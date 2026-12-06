@@ -11,9 +11,18 @@ class TechnologyJson extends PrototypeWithIconJson {
         ModifierJson.fromJson,
       ),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'enabled': enabled,
+      'effects': effects
+          ?.map((modifier) => modifier.toJson())
+          .toList(growable: false),
+    });
 }
 
-class ModifierJson {
+class ModifierJson implements JsonObject {
   final String type;
 
   ModifierJson._fromJson(Map json) : type = json['type'];
@@ -22,6 +31,11 @@ class ModifierJson {
     'unlock-recipe' => UnlockRecipeModifierJson.fromJson(json),
     _ => ModifierJson._fromJson(json),
   };
+
+  Map<String, dynamic> _toJson() => {'type': type};
+
+  @override
+  Map<String, dynamic> toJson() => _toJson();
 }
 
 class UnlockRecipeModifierJson extends ModifierJson {
@@ -30,4 +44,7 @@ class UnlockRecipeModifierJson extends ModifierJson {
   UnlockRecipeModifierJson.fromJson(super.json)
     : recipe = json['recipe'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()..addAll({'recipe': recipe});
 }

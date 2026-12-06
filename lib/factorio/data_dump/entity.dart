@@ -1,6 +1,6 @@
 part of 'data_dump.dart';
 
-class EntityJson extends PrototypeWithIconJson {
+abstract class EntityJson extends PrototypeWithIconJson {
   final MinablePropertiesJson? minable;
   final Map<String, double>? emissionsPerSecond;
   final String? nextUpgrade;
@@ -19,9 +19,21 @@ class EntityJson extends PrototypeWithIconJson {
       heatingEnergy = json['heating_energy'],
       placeableBy = _deserialisePlaceableBy(json['placeable_by']),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> _toJson() => super._toJson()
+    ..addAll({
+      'minable': minable?.toJson(),
+      'emissions_per_second': emissionsPerSecond,
+      'next_upgrade': nextUpgrade,
+      'heating_energy': heatingEnergy,
+      'placeableBy': placeableBy
+          ?.map((itemToPlace) => itemToPlace.toJson())
+          .toList(growable: false),
+    });
 }
 
-class MinablePropertiesJson {
+class MinablePropertiesJson implements JsonObject {
   final double miningTime;
 
   final List<ProductJson>? results;
@@ -42,15 +54,29 @@ class MinablePropertiesJson {
       fluidAmount = json['fluid_amount']?.toDouble(),
       requiredFluid = json['required_fluid'],
       count = json['count'];
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'mining_time': miningTime,
+    'results': results
+        ?.map((product) => product.toJson())
+        .toList(growable: false),
+    'fluid_amount': fluidAmount,
+    'required_fluid': requiredFluid,
+    'count': count,
+  };
 }
 
-class ItemToPlaceJson {
+class ItemToPlaceJson implements JsonObject {
   final String item;
   final int count;
 
   ItemToPlaceJson.fromJson(Map json)
     : item = json['item'],
       count = json['count'];
+
+  @override
+  Map<String, dynamic> toJson() => {'item': item, 'count': count};
 }
 
 List<ItemToPlaceJson>? _deserialisePlaceableBy(dynamic json) {

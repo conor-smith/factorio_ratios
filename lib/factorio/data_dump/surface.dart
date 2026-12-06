@@ -8,4 +8,8 @@ class SurfaceJson extends PrototypeWithIconJson {
         json['surface_properties'],
       ),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() =>
+      super._toJson()..addAll({'surface_properties': surfaceProperties});
 }

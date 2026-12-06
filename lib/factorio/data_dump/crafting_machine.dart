@@ -52,9 +52,30 @@ class CraftingMachineJson extends EntityJson {
         json['energy_usage_quality_multiplier'],
       ),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'quality_affects_energy_usage': qualityAffectsEnergyUsage,
+      'energy_usage': energyUsage,
+      'crafting_speed': craftingSpeed,
+      'crafting_categories': craftingCategories,
+      'effect_receiver': effectReciever?.toJson(),
+      'energy_source': energySource.toJson(),
+      'fluid_boxes': fluidBoxes
+          ?.map((fluidBox) => fluidBox.toJson())
+          .toList(growable: false),
+      'module_slots': moduleSlots,
+      'quality_affects_module_slots': qualityAffectsModuleSlots,
+      'allowed_effects': allowedEffects,
+      'allowed_module_categories': allowedModuleCategories,
+      'crafting_speed_quality_multiplier': craftingSpeedQualityMultiplier,
+      'module_slots_quality_bonus': moduleSlotsQualityBonus,
+      'energy_usage_quality_multiplier': energyUsageQualityMultiplier,
+    });
 }
 
-abstract class EnergySourceJson {
+abstract class EnergySourceJson implements JsonObject {
   final String type;
 
   final Map<String, double>? emissionsPerMinute;
@@ -72,6 +93,11 @@ abstract class EnergySourceJson {
     'fluid' => FluidEnergySourceJson.fromJson(json),
     _ => VoidEnergySourceJson.fromJson(json),
   };
+
+  Map<String, dynamic> _toJson() => {
+    'type': type,
+    'emissions_per_minute': emissionsPerMinute,
+  };
 }
 
 class ElectricEnergySourceJson extends EnergySourceJson {
@@ -80,6 +106,9 @@ class ElectricEnergySourceJson extends EnergySourceJson {
   ElectricEnergySourceJson.fromJson(super.json)
     : drain = json['drain'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()..addAll({'drain': drain});
 }
 
 class BurnerEnergySourceJson extends EnergySourceJson {
@@ -94,6 +123,15 @@ class BurnerEnergySourceJson extends EnergySourceJson {
       fuelCategories = _deserialiseStringList(json['fuel_categories']),
       hideFromStats = json['hide_from_stats'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'effectivity': effectivity,
+      'burner_usage': burnerUsage,
+      'fuel_categories': fuelCategories,
+      'hide_from_stats': hideFromStats,
+    });
 }
 
 class HeatEnergySourceJson extends EnergySourceJson {
@@ -104,6 +142,11 @@ class HeatEnergySourceJson extends EnergySourceJson {
     : specificHeat = json['specific_heat'],
       maxTransfer = json['max_transfer'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() =>
+      super._toJson()
+        ..addAll({'specific_heat': specificHeat, 'max_transfer': maxTransfer});
 }
 
 class FluidEnergySourceJson extends EnergySourceJson {
@@ -133,10 +176,27 @@ class FluidEnergySourceJson extends EnergySourceJson {
         SpentFluidSpecificationJson.fromJson,
       ),
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'fluid_box': fluidBox.toJson(),
+      'effectivity': effectivity,
+      'burns_fluid': burnsFluid,
+      'scale_fluid_usage': scaleFluidUsage,
+      'hide_from_stats': hideFromStats,
+      'fluid_usage_per_tick': fluidUsagePerTick,
+      'maximum_temperature': maximumTemperature,
+      'maximum_input_temperature': maximumInputTemperature,
+      'minimum_input_temperature': minimumInputTemperature,
+    });
 }
 
 class VoidEnergySourceJson extends EnergySourceJson {
   VoidEnergySourceJson.fromJson(super.json) : super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson();
 }
 
 Map<String, int>? _deserialiseModuleSlotsQualityBonus(dynamic json) {

@@ -44,4 +44,21 @@ class MiningDrillJson extends EntityJson {
         json['allowed_module_categories'],
       ),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'energy_usage': energyUsage,
+      'energy_source': energySource.toJson(),
+      'resource_categories': resourceCategories,
+      'output_fluid_box': outputFluidBox?.toJson(),
+      'input_fluid_box': inputFluidBox?.toJson(),
+      'minimum_input_temperature': minimumInputTemperature,
+      'maximum_input_temperature': maximumInputTemperature,
+      'effect_receiver': effectReceiver?.toJson(),
+      'module_slots': moduleSlots,
+      'quality_affects_module_slots': qualityAffectsModuleSlots,
+      'allowed_effects': allowedEffects,
+      'allowed_module_categories': allowedModuleCategories,
+    });
 }

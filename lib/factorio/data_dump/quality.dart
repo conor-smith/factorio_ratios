@@ -78,4 +78,39 @@ class QualityJson extends PrototypeWithIconJson {
       miningDrillModuleSlotsBonus = json['mining_drill_module_slots_bonus'],
       labModuleSlotsBonus = json['lab_module_slots_bonus'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'draw_sprite_by_default': drawSpriteByDefault,
+      'level': level,
+      'next': next,
+      'next_probability': nextProbability,
+      'chain_probability': chainProbability,
+      'previous_probability': previousProbability,
+      'previous_chain_probability': previousChainProbability,
+      'beacon_power_usage_multiplier': beaconPowerUsageMultiplier,
+      'science_pack_drain_multiplier': sciencePackDrainMultiplier,
+      'default_multiplier': defaultMultiplier,
+      'inserter_speed_multiplier': inserterSpeedMultiplier,
+      'fluid_wagon_capacity_mutliplier': fluidWagonCapacityMultiplier,
+      'cargo_wagon_inventory_size_multiplier':
+          cargoWagonInventorySizeMultiplier,
+      'lab_research_speed_multiplier': labResearchSpeedMultiplier,
+      'crafting_machine_speed_multiplier': craftingMachineSpeedMultiplier,
+      'crafting_machine_energy_usage_multiplier':
+          craftingMachineEnergyUsageMutliplier,
+      'tool_durability_multiplier': toolDurabilityMultiplier,
+      'science_capacity_multiplier': scienceCapacityMultiplier,
+      'module_consumption_multiplier': moduleConsumptionMultiplier,
+      'module_speed_multiplier': moduleSpeedMultiplier,
+      'module_productivity_multiplier': moduleProductivityMultiplier,
+      'module_pollution_multiplier': modulePollutionMultiplier,
+      'module_quality_multiplier': moduleQualityMultiplier,
+      'spoil_ticks_multiplier': spoilTicksMultiplier,
+      'beacon_module_slots_bonus': beaconModuleSlotsBonus,
+      'crafting_machine_module_slots_bonus': craftingMachineModuleSlotsBonus,
+      'mining_drill_module_slots_bonus': miningDrillModuleSlotsBonus,
+      'lab_module_slots_bonus': labModuleSlotsBonus,
+    });
 }

@@ -57,9 +57,37 @@ class RecipeJson extends PrototypeWithIconJson {
       ),
       canSetQuality = json['can_set_quality'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'categories': categories,
+      'ingredients': ingredients
+          ?.map((ingredient) => ingredient.toJson())
+          .toList(growable: false),
+      'results': results
+          ?.map((product) => product.toJson())
+          .toList(growable: false),
+      'main_product': mainProduct,
+      'energy_required': energyRequired,
+      'emissions_multiplier': emissionsMultiplier,
+      'maximum_productivity': maximumProductivity,
+      'enabled': enabled,
+      'hide_from_stats': hideFromStats,
+      'surface_conditions': surfaceConditions
+          ?.map((sc) => sc.toJson())
+          .toList(growable: false),
+      'allow_consumption': allowConsumption,
+      'allow_speed': allowSpeed,
+      'allow_productivity': allowProductivity,
+      'allow_pollution': allowPollution,
+      'allow_quality': allowQuality,
+      'allowed_module_categories': allowedModuleCategories,
+      'can_set_quality': canSetQuality,
+    });
 }
 
-abstract class IngredientJson {
+abstract class IngredientJson implements JsonObject {
   final String type;
   final String name;
   final double amount;
@@ -75,6 +103,13 @@ abstract class IngredientJson {
     'item' => ItemIngredientJson.fromJson(json),
     _ => FluidIngredientJson.fromJson(json),
   };
+
+  Map<String, dynamic> _toJson() => {
+    'type': type,
+    'name': name,
+    'amount': amount,
+    'ignored_by_stats': ignoredByStats,
+  };
 }
 
 class ItemIngredientJson extends IngredientJson {
@@ -89,6 +124,15 @@ class ItemIngredientJson extends IngredientJson {
       qualityChange = json['quality_change'],
       spoilWeight = json['spoil_weight']?.toDouble(),
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'quality_min': qualityMin,
+      'quality_max': qualityMax,
+      'quality_change': qualityChange,
+      'spoil_weight': spoilWeight,
+    });
 }
 
 class FluidIngredientJson extends IngredientJson {
@@ -101,9 +145,17 @@ class FluidIngredientJson extends IngredientJson {
       minimumTemperature = json['minimum_temperature'],
       maximumTemperature = json['maximum_temperature'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'temperature': temperature,
+      'minimum_temperature': minimumTemperature,
+      'maximum_temperature': maximumTemperature,
+    });
 }
 
-abstract class ProductJson {
+abstract class ProductJson implements JsonObject {
   final String type;
   final String name;
 
@@ -146,6 +198,18 @@ abstract class ProductJson {
   factory ProductJson.fromJson(Map json) => switch (json['type']) {
     'item' => ItemProductJson.fromJson(json),
     _ => FluidProductJson.fromJson(json),
+  };
+
+  Map<String, dynamic> _toJson() => {
+    'type': type,
+    'name': name,
+    'amount': amount,
+    'amount_min': amountMin,
+    'amount_max': amountMax,
+    'ignored_by_stats': ignoredByStats,
+    'ignored_by_productivity': ignoredByProductivity,
+    'independent_probability': independentProbability,
+    'shared_probability': sharedProbability?.toJson(),
   };
 }
 
@@ -190,6 +254,19 @@ class ItemProductJson extends ProductJson {
       qualityChange = json['quality_change'],
       affectedByQuality = json['affected_by_quality'],
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'extra_count_fraction': extraCountFraction,
+      'percent_spoiled': percentSpoiled,
+      'always_fresh': alwaysFresh,
+      'reset_freshness_on_craft': resetFreshnessOnCraft,
+      'quality_min': qualityMin,
+      'quality_max': qualityMax,
+      'quality_change': qualityChange,
+      'affected_by_quality': affectedByQuality,
+    });
 }
 
 class FluidProductJson extends ProductJson {
@@ -198,6 +275,10 @@ class FluidProductJson extends ProductJson {
   FluidProductJson.fromJson(super.json)
     : temperature = json['temperature']?.toDouble(),
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() =>
+      super._toJson()..addAll({'temperature': temperature});
 }
 
 class SharedProbabilityDefinitionJson {
@@ -209,9 +290,11 @@ class SharedProbabilityDefinitionJson {
   SharedProbabilityDefinitionJson.fromJson(Map json)
     : min = json['min'].toDouble(),
       max = json['max'].toDouble();
+
+  Map<String, dynamic> toJson() => {'min': min, 'max': max};
 }
 
-class SurfaceConditionJson {
+class SurfaceConditionJson implements JsonObject {
   final String property;
   final double? min;
   final double? max;
@@ -220,4 +303,11 @@ class SurfaceConditionJson {
     : property = json['property'],
       min = json['min']?.toDouble(),
       max = json['max']?.toDouble();
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'property': property,
+    'min': min,
+    'max': max,
+  };
 }

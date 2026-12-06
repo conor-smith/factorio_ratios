@@ -12,4 +12,13 @@ class PumpJson extends EntityJson {
       energyUsage = json['energy_usage'],
       pumpingSpeed = json['pumping_speed'].toDouble(),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'fluid_box': fluidBox.toJson(),
+      'pumping_speed': pumpingSpeed,
+      'energy_source': energySource.toJson(),
+      'energy_usage': energyUsage,
+    });
 }

@@ -51,4 +51,29 @@ class ItemJson extends PrototypeWithIconJson {
     'module' => ModuleJson.fromJson(json),
     _ => ItemJson._fromJson(json),
   };
+
+  @override
+  Map<String, dynamic> _toJson() => super._toJson()
+    ..addAll({
+      'stack_size': stackSize,
+      'place_result': placeResult,
+      'fuel_categories': fuelCategories,
+      'burnt_result': burntResult,
+      'spoil_result': spoilResult,
+      'spoil_quality_min': spoilQualityMin,
+      'spoil_quality_max': spoilQualityMax,
+      'spoil_quality_change': spoilQualityChange,
+      'plant_result': plantResult,
+      'spoil_ticks': spoilTicks,
+      'quality_affects_spoil_ticks': qualityAffectsSpoilTicks,
+      'fuel_value': fuelValue,
+      'weight': weight,
+      'ingredient_to_weight_coefficient': ingredientToWeightCoefficient,
+      'rocket_launch_products': rocketLaunchProducts
+          ?.map((product) => product.toJson())
+          .toList(growable: false),
+    });
+
+  @override
+  Map<String, dynamic> toJson() => _toJson();
 }

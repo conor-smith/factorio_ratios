@@ -24,9 +24,22 @@ class ModuleJson extends ItemJson {
           ?.toDouble(),
       qualityQualityMultiplier = json['quality_quality_multiplier']?.toDouble(),
       super._fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'category': category,
+      'tier': tier,
+      'effect': effect,
+      'consumption_quality_multiplier': consumptionQualityMultiplier,
+      'speed_quality_multiplier': speedQualityMultiplier,
+      'productivity_quality_multiplier': productivityQualityMultiplier,
+      'pollution_quality_multiplier': pollutionQualityMultiplier,
+      'quality_quality_multiplier': qualityQualityMultiplier,
+    });
 }
 
-class EffectReceiverJson {
+class EffectReceiverJson implements JsonObject {
   final EffectJson? baseEffect;
 
   final bool? usesModuleEffects;
@@ -69,9 +82,23 @@ class EffectReceiverJson {
         json['quality_limits'],
         EffectValueRangeJson.fromJson,
       );
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'base_effect': baseEffect?.toJson(),
+    'uses_module_effects': usesModuleEffects,
+    'uses_beacon_effects': usesBeaconEffects,
+    'uses_surface_effects': usesSurfaceEffects,
+    'uses_local_effects': usesLocalEffects,
+    'consumption_limits': consumptionLimits?.toJson(),
+    'speed_limits': speedLimits?.toJson(),
+    'productivity_limits': productivityLimits?.toJson(),
+    'pollution_limits': pollutionLimits?.toJson(),
+    'quality_limits': qualityLimits?.toJson(),
+  };
 }
 
-class EffectJson {
+class EffectJson implements JsonObject {
   final double? consumption;
   final double? speed;
   final double? productivity;
@@ -84,9 +111,18 @@ class EffectJson {
       productivity = json['productivity']?.toDouble(),
       pollution = json['pollution']?.toDouble(),
       quality = json['quality']?.toDouble();
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'consumption': consumption,
+    'speed': speed,
+    'productivity': productivity,
+    'pollution': pollution,
+    'quality': quality,
+  };
 }
 
-class EffectValueRangeJson {
+class EffectValueRangeJson implements JsonObject {
   final double? low;
   final double? high;
 
@@ -95,6 +131,9 @@ class EffectValueRangeJson {
   EffectValueRangeJson.fromJson(Map json)
     : low = json['low']?.toDouble(),
       high = json['high']?.toDouble();
+
+  @override
+  Map<String, dynamic> toJson() => {'low': low, 'high': high};
 }
 
 List<String>? _deserialiseAllowedEffects(dynamic json) {

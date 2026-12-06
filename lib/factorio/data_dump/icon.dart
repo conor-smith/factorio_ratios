@@ -1,6 +1,6 @@
 part of 'data_dump.dart';
 
-class IconDataJson {
+class IconDataJson implements JsonObject {
   final String icon;
   final int? iconSize;
   final ColourJson? tint;
@@ -15,9 +15,19 @@ class IconDataJson {
       shift = VectorJson.fromJson(json['shift']),
       scale = json['scale']?.toDouble(),
       floating = json['floating'];
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'icon': icon,
+    'icon_size': iconSize,
+    'tint': tint?.toJson(),
+    'shift': shift?.toJson(),
+    'scale': scale,
+    'floating': floating,
+  };
 }
 
-class ColourJson {
+class ColourJson implements JsonObject {
   double? r;
   double? g;
   double? b;
@@ -47,9 +57,12 @@ class ColourJson {
       return null;
     }
   }
+
+  @override
+  Map<String, dynamic> toJson() => {'r': r, 'g': g, 'b': b, 'a': a};
 }
 
-class VectorJson {
+class VectorJson implements JsonObject {
   final double x;
   final double y;
 
@@ -68,6 +81,9 @@ class VectorJson {
       return VectorJson(json['x'].toDouble(), json['y'].toDouble());
     }
   }
+
+  @override
+  Map<String, dynamic> toJson() => {'x': x, 'y': y};
 
   @override
   bool operator ==(Object other) =>

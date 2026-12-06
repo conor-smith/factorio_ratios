@@ -8,6 +8,13 @@ class CargoWagonJson extends EntityJson {
     : inventorySize = json['inventory_size'],
       qualityAffectsInventorySize = json['quality_affects_inventory_size'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'inventory_size': inventorySize,
+      'quality_affects_inventory_size': qualityAffectsInventorySize,
+    });
 }
 
 class FluidWagonJson extends EntityJson {
@@ -18,4 +25,11 @@ class FluidWagonJson extends EntityJson {
     : capacity = json['capacity'].toDouble(),
       qualityAffectsCapacity = json['quality_affects_capacity'],
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'capacity': capacity,
+      'quality_affects_capacity': qualityAffectsCapacity,
+    });
 }

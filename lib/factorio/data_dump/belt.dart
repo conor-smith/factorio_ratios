@@ -6,4 +6,7 @@ class BeltJson extends EntityJson {
   BeltJson.fromJson(super.json)
     : speed = json['speed'].toDouble(),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()..addAll({'speed': speed});
 }

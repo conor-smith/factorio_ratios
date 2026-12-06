@@ -17,9 +17,19 @@ class FluidJson extends PrototypeWithIconJson {
         SpentFluidSpecificationJson.fromJson,
       ),
       super.fromJson();
+
+  @override
+  Map<String, dynamic> toJson() => super._toJson()
+    ..addAll({
+      'default_temperature': defaultTemperature,
+      'max_temperature': maxTemperature,
+      'heat_capacity': heatCapacity,
+      'fuel_value': fuelValue,
+      'spent_fluid': spentFluid?.toJson(),
+    });
 }
 
-class SpentFluidSpecificationJson {
+class SpentFluidSpecificationJson implements JsonObject {
   final String name;
   final double? amount;
   final double? temperature;
@@ -28,10 +38,20 @@ class SpentFluidSpecificationJson {
     : name = json['name'],
       amount = json['amount']?.toDouble(),
       temperature = json['temperature']?.toDouble();
+
+  @override
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'amount': amount,
+    'temperature': temperature,
+  };
 }
 
-class FluidBoxJson {
+class FluidBoxJson implements JsonObject {
   final String? filter;
 
   FluidBoxJson.fromJson(Map json) : filter = json['filter'];
+
+  @override
+  Map<String, dynamic> toJson() => {'filter': filter};
 }
