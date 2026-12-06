@@ -1,13 +1,13 @@
 import 'dart:collection';
 import 'dart:ui';
 
-import 'package:factorio_ratios/factorio/base_planner/base_planner.dart';
-import 'package:factorio_ratios/factorio/base_planner/edge/edge.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/edge_geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/node_geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/graph/graph.dart';
-import 'package:factorio_ratios/factorio/base_planner/node/node.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/base_planner.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/edge/edge.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/edge_geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/node_geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/graph/graph.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/node/node.dart';
 import 'package:flutter/foundation.dart';
 
 class GeometryOperation with ChangeNotifier {

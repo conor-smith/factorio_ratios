@@ -1,9 +1,9 @@
 import 'dart:collection';
 
-import 'package:factorio_ratios/factorio/base_planner/change_tracker/change_trackers.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/graph/graph.dart';
-import 'package:factorio_ratios/factorio/dynamic_models/dynamic_models.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/change_tracker/change_trackers.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/graph/graph.dart';
+import 'package:factorio_ratios/factorio/deprecated_dynamic_models/dynamic_models.dart';
 import 'package:factorio_ratios/factorio/factorio.dart';
 import 'package:factorio_ratios/factorio/deprecated_models/models.dart';
 import 'package:factorio_ratios/utility/collections.dart';

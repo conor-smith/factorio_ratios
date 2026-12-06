@@ -1,7 +1,7 @@
-import 'package:factorio_ratios/factorio/base_planner/edge/edge.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/edge_geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry_operation.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/edge/edge.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/edge_geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry_operation.dart';
 import 'package:factorio_ratios/ui/base_planner/graph_widget.dart';
 import 'package:flutter/material.dart';
 

@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry.dart';
 import 'package:factorio_ratios/utility/json.dart';
 
 abstract interface class NodeGeometry implements Geometry {}

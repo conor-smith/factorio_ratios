@@ -1,6 +1,6 @@
-import 'package:factorio_ratios/factorio/base_planner/geometry/geometry_operation.dart';
-import 'package:factorio_ratios/factorio/base_planner/geometry/node_geometry.dart';
-import 'package:factorio_ratios/factorio/base_planner/node/node.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/geometry_operation.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/geometry/node_geometry.dart';
+import 'package:factorio_ratios/factorio/deprecated_base_planner/node/node.dart';
 import 'package:factorio_ratios/ui/base_planner/graph_widget.dart';
 import 'package:factorio_ratios/ui/simple_gesture_detector.dart';
 import 'package:flutter/material.dart';
