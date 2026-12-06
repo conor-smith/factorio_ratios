@@ -127,6 +127,9 @@ class Database {
     Map<String, Set<MiningDrill>> resourceCategoriesToDrills = {};
     Map<String, Set<ResourceEntity>> resourceCategoriesToResources = {};
 
+    Map<Item, Set<Item>> producedBySpoiling = {};
+    Map<Item, Set<Item>> producedByBurning = {};
+
     for (var recipe in recipes.values) {
       for (var craftingCat in recipe.categories) {
         craftingCategoriesToRecipes.update(
@@ -161,15 +164,36 @@ class Database {
       }
     }
 
-    for (var fuelItem in items.values.where((item) => item.fuelValue > 0)) {
-      for (var fuelCat in fuelItem.fuelCategories) {
-        fuelCategoriesToItems.update(
-          fuelCat,
-          (catItems) => catItems..add(fuelItem),
-          ifAbsent: () => {fuelItem},
+    for (var item in items.values) {
+      if (item.fuelValue > 0) {
+        for (var fuelCat in item.fuelCategories) {
+          fuelCategoriesToItems.update(
+            fuelCat,
+            (catItems) => catItems..add(item),
+            ifAbsent: () => {item},
+          );
+        }
+      }
+
+      var spoilResult = items[item._json.spoilResult];
+      if (spoilResult != null) {
+        producedBySpoiling.update(
+          spoilResult,
+          (spoilables) => spoilables..add(item),
+          ifAbsent: () => {item},
+        );
+      }
+
+      var burntResult = items[item._json.burntResult];
+      if (burntResult != null) {
+        producedByBurning.update(
+          burntResult,
+          (burnables) => burnables..add(item),
+          ifAbsent: () => {item},
         );
       }
     }
+
     for (var poweredEntity in entities.values.whereType<PoweredEntity>().where(
       (entity) => entity.energySource.type == EnergySourceType.burner,
     )) {
@@ -211,6 +235,8 @@ class Database {
       itemsToProducedBy: itemsToProducedBy,
       resourceCategoriesToDrills: resourceCategoriesToDrills,
       resourceCategoriesToResources: resourceCategoriesToResources,
+      producedBySpoiling: producedBySpoiling,
+      producedByBurning: producedByBurning,
     );
 
     for (Prototype prototype in [
@@ -259,6 +285,9 @@ class _ComplexRelationships {
   final Map<String, Set<MiningDrill>> resourceCategoriesToDrills;
   final Map<String, Set<ResourceEntity>> resourceCategoriesToResources;
 
+  final Map<Item, Set<Item>> producedBySpoiling;
+  final Map<Item, Set<Item>> producedByBurning;
+
   _ComplexRelationships({
     required Iterable<String> allModuleCategories,
     required this.craftingCategoriesToMachines,
@@ -269,6 +298,8 @@ class _ComplexRelationships {
     required this.itemsToProducedBy,
     required this.resourceCategoriesToDrills,
     required this.resourceCategoriesToResources,
+    required this.producedBySpoiling,
+    required this.producedByBurning,
   }) : allModuleCategories = Set.unmodifiable(allModuleCategories) {
     makeInternalSetsUnmodifiable(craftingCategoriesToMachines);
     makeInternalSetsUnmodifiable(craftingCategoriesToRecipes);
@@ -281,6 +312,9 @@ class _ComplexRelationships {
 
     makeInternalSetsUnmodifiable(resourceCategoriesToDrills);
     makeInternalSetsUnmodifiable(resourceCategoriesToResources);
+
+    makeInternalSetsUnmodifiable(producedBySpoiling);
+    makeInternalSetsUnmodifiable(producedByBurning);
   }
 
   void makeInternalSetsUnmodifiable<K, T>(Map<K, Set<T>> toUpdate) =>

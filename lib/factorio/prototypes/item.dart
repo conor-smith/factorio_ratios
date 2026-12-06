@@ -30,6 +30,9 @@ abstract class Item extends PrototypeWithIcon implements Craftable {
 
   Item? get burntResult => _burntResult;
 
+  Set<Item> get producedBySpoiling => _producedBySpoiling;
+  Set<Item> get producedByBurning => _producedByBurning;
+
   Item? get spoilResult => _spoilResult;
   Quality? get spoilQualityMin => _spoilQualityMin;
   Quality? get spoilQualityMax => _spoilQualityMax;
@@ -42,6 +45,9 @@ abstract class Item extends PrototypeWithIcon implements Craftable {
   late final Set<Entity> _consumedAsFuelBy;
 
   late final Entity? _placeResult;
+
+  late final Set<Item> _producedBySpoiling;
+  late final Set<Item> _producedByBurning;
 
   late final Item? _burntResult;
 
@@ -92,6 +98,11 @@ abstract class Item extends PrototypeWithIcon implements Craftable {
     _placeResult = database.entities[_json.placeResult];
 
     _burntResult = database.items[_json.burntResult];
+
+    _producedBySpoiling =
+        complexRelationships.producedBySpoiling[this] ?? const {};
+    _producedByBurning =
+        complexRelationships.producedByBurning[this] ?? const {};
 
     _spoilResult = database.items[_json.spoilResult];
     _spoilQualityMin = database.qualities[_json.spoilQualityMin];
