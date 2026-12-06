@@ -1,3 +1,5 @@
+import 'package:factorio_ratios/factorio/factorio.dart';
+
 part 'beacon.dart';
 part 'belt.dart';
 part 'crafting_machine.dart';
@@ -221,7 +223,17 @@ Map<String, T> _deserialiseJsonMaps<T extends PrototypeJson>(
   rawMap.removeWhere((_, prototypeJson) => prototypeJson['parameter'] == true);
 
   return Map.unmodifiableOf(
-    rawMap.map((key, value) => MapEntry(key, deserialiseFunction(value))),
+    rawMap.map((key, value) {
+      try {
+        return MapEntry(key, deserialiseFunction(value));
+      } catch (e, st) {
+        throw FactorioException.withCause(
+          'Encountered exception when deserialising data dump json for object ${value['name']} of type ${value['type']}',
+          e,
+          st,
+        );
+      }
+    }),
   );
 }
 

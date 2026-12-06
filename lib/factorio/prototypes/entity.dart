@@ -77,7 +77,7 @@ class MinableProperties {
               ItemProduct.fromJsonObject(
                 ItemProductJson(
                   name: _json.result!,
-                  amount: _json.count!.toDouble(),
+                  amount: _json.count?.toDouble() ?? 1,
                 ),
               ),
             ])

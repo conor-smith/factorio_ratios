@@ -10,7 +10,7 @@ class Technology extends PrototypeWithIcon {
   // Calculated fields
   final List<Modifier> effects;
 
-  Technology.fromObjectJson(TechnologyJson super.json)
+  Technology.fromJsonObject(TechnologyJson super.json)
     : _json = json,
       effects = List.unmodifiableOf(
         (json.effects ?? const []).map(

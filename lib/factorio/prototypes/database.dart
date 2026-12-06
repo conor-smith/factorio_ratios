@@ -24,42 +24,85 @@ class Database {
 
   final Quality defaultQuality;
 
+  Database(DataDump dataDump)
+    : this._(
+        beacons: _convertToPrototypeMap(
+          dataDump.beacons,
+          Beacon.fromJsonObject,
+        ),
+        craftingMachines: _convertToPrototypeMap(
+          dataDump.craftingMachines,
+          CraftingMachine.fromJsonObject,
+        ),
+        fluids: _convertToPrototypeMap(dataDump.fluids, Fluid.fromJsonObject),
+        groups: _convertToPrototypeMap(
+          dataDump.groups,
+          ItemGroup.fromJsonObject,
+        ),
+        items: _convertToPrototypeMap(dataDump.items, Item.fromJsonObject),
+        miningDrills: _convertToPrototypeMap(
+          dataDump.miningDrills,
+          MiningDrill.fromJsonObject,
+        ),
+        offshorePumps: _convertToPrototypeMap(
+          dataDump.offshorePumps,
+          OffshorePump.fromJsonObject,
+        ),
+        pumps: _convertToPrototypeMap(dataDump.pumps, Pump.fromJsonObject),
+        qualities: _convertToPrototypeMap(
+          dataDump.qualities,
+          Quality.fromJsonObject,
+        ),
+        recipes: _convertToPrototypeMap(
+          dataDump.recipes,
+          Recipe.fromJsonObject,
+        ),
+        resources: _convertToPrototypeMap(
+          dataDump.resources,
+          ResourceEntity.fromJsonObject,
+        ),
+        subgroups: _convertToPrototypeMap(
+          dataDump.subgroups,
+          ItemSubgroup.fromJsonObject,
+        ),
+        surfaces: _convertToPrototypeMap(
+          dataDump.surfaces,
+          Surface.fromJsonObject,
+        ),
+        technologies: _convertToPrototypeMap(
+          dataDump.technologies,
+          Technology.fromJsonObject,
+        ),
+        cargoWagons: _convertToPrototypeMap(
+          dataDump.cargoWagons,
+          CargoWagon.fromJsonObject,
+        ),
+        fluidWagons: _convertToPrototypeMap(
+          dataDump.fluidWagons,
+          FluidWagon.fromJsonObject,
+        ),
+      );
+
   Database._({
-    required Map<String, Beacon> beacons,
-    required Map<String, CraftingMachine> craftingMachines,
-    required Map<String, Fluid> fluids,
-    required Map<String, ItemGroup> groups,
-    required Map<String, Item> items,
-    required Map<String, MiningDrill> miningDrills,
-    required Map<String, OffshorePump> offshorePumps,
-    required Map<String, Pump> pumps,
-    required Map<String, Quality> qualities,
-    required Map<String, Recipe> recipes,
-    required Map<String, ResourceEntity> resources,
-    required Map<String, ItemSubgroup> subgroups,
-    required Map<String, Surface> surfaces,
-    required Map<String, Technology> technologies,
-    required Map<String, CargoWagon> cargoWagons,
-    required Map<String, FluidWagon> fluidWagons,
-  }) : beacons = Map.unmodifiableOf(beacons),
-       craftingMachines = Map.unmodifiableOf(craftingMachines),
-       fluids = Map.unmodifiableOf(fluids),
-       groups = Map.unmodifiableOf(groups),
-       items = Map.unmodifiableOf(items),
-       miningDrills = Map.unmodifiableOf(miningDrills),
-       modules = Map.unmodifiableOf(
+    required this.beacons,
+    required this.craftingMachines,
+    required this.fluids,
+    required this.groups,
+    required this.items,
+    required this.miningDrills,
+    required this.offshorePumps,
+    required this.pumps,
+    required this.qualities,
+    required this.recipes,
+    required this.resources,
+    required this.subgroups,
+    required this.surfaces,
+    required this.technologies,
+    required this.cargoWagons,
+    required this.fluidWagons,
+  }) : modules = Map.unmodifiableOf(
          (Map.of(items)..removeWhere((_, item) => item is! Module)).cast(),
        ),
-       offshorePumps = Map.unmodifiableOf(offshorePumps),
-       pumps = Map.unmodifiableOf(pumps),
-       qualities = Map.unmodifiableOf(qualities),
-       recipes = Map.unmodifiableOf(recipes),
-       resources = Map.unmodifiableOf(resources),
-       subgroups = Map.unmodifiableOf(subgroups),
-       surfaces = Map.unmodifiableOf(surfaces),
-       technologies = Map.unmodifiableOf(technologies),
-       cargoWagons = Map.unmodifiableOf(cargoWagons),
-       fluidWagons = Map.unmodifiableOf(fluidWagons),
        entities = Map.unmodifiableOf(
          Map.of(beacons)
            ..addAll(craftingMachines)
@@ -188,7 +231,15 @@ class Database {
       ...cargoWagons.values,
       ...fluidWagons.values,
     ]) {
-      prototype._buildRelationships(this, complexRelationships);
+      try {
+        prototype._buildRelationships(this, complexRelationships);
+      } catch (e, st) {
+        throw FactorioException.withCause(
+          'Encountered error when building relationships for item ${prototype.name}',
+          e,
+          st,
+        );
+      }
     }
   }
 }
@@ -235,3 +286,21 @@ class _ComplexRelationships {
   void makeInternalSetsUnmodifiable<K, T>(Map<K, Set<T>> toUpdate) =>
       toUpdate.updateAll((_, elements) => Set.unmodifiable(elements));
 }
+
+Map<String, P>
+_convertToPrototypeMap<P extends Prototype, J extends PrototypeJson>(
+  Map<String, J> jsonObjects,
+  P Function(J) mappingFunction,
+) => Map.unmodifiableOf(
+  jsonObjects.map((key, jsonObject) {
+    try {
+      return MapEntry(key, mappingFunction(jsonObject));
+    } catch (e, st) {
+      throw FactorioException.withCause(
+        'Encountered exception when building prototype ${jsonObject.name} of type ${jsonObject.type}',
+        e,
+        st,
+      );
+    }
+  }),
+);

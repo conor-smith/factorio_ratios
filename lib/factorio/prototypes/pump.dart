@@ -13,7 +13,7 @@ class Pump extends Entity implements PoweredEntity {
   final EnergySource energySource;
   final double energyUsage;
 
-  Pump(PumpJson super.json)
+  Pump.fromJsonObject(PumpJson super.json)
     : _json = json,
       fluidBox = FluidBox.fromJsonObject(json.fluidBox),
       energySource = EnergySource.fromObjectJson(json.energySource),

@@ -12,7 +12,7 @@ class ResourceEntity extends Entity {
 
   late final Set<MiningDrill> _miners;
 
-  ResourceEntity.fromObjectJson(ResourceEntityJson super.json)
+  ResourceEntity.fromJsonObject(ResourceEntityJson super.json)
     : _json = json,
       super.fromJsonObject();
 

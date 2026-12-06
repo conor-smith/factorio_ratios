@@ -117,7 +117,7 @@ class Recipe extends PrototypeWithIcon {
             ),
           );
 
-    if (_json.mainProduct != null) {
+    if (_json.mainProduct?.isNotEmpty ?? false) {
       _mainProduct = database.craftables[_json.mainProduct]!;
     } else if (results.length == 1) {
       _mainProduct = results[0].item;

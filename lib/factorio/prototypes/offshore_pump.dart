@@ -13,7 +13,7 @@ class OffshorePump extends Entity implements PoweredEntity {
   final EnergySource energySource;
   final double energyUsage;
 
-  OffshorePump(OffshorePumpJson super.json)
+  OffshorePump.fromJsonObject(OffshorePumpJson super.json)
     : _json = json,
       fluidBox = FluidBox.fromJsonObject(json.fluidBox),
       energySource = EnergySource.fromObjectJson(json.energySource),
