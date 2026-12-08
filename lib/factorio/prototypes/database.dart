@@ -1,5 +1,7 @@
 part of 'prototypes.dart';
 
+typedef UtilityConstants = UtilityConstantsJson;
+
 class Database {
   final DataDump dataDump;
 
@@ -25,6 +27,8 @@ class Database {
   late final Map<String, Craftable> craftables;
 
   late final Quality defaultQuality;
+
+  UtilityConstants get utilityConstants => dataDump.utilityConstants;
 
   // TODO
   Set<String> get allModuleCategories => throw UnimplementedError();
@@ -182,10 +186,6 @@ class Database {
     Set<Recipe> circularRecipes,
     Item item,
   ) {
-    // TODO - get these values from utility constants
-    double rocketLiftWeight = 1000000;
-    double defaultWeight = 100;
-
     if (item._weight._resolved) {
       return false;
     }
@@ -208,8 +208,9 @@ class Database {
               !recipe.hidden && recipe.enabled && recipe.allowDecomposition,
         )
         .toList(growable: false);
+
     if (recipesToConsider.isEmpty) {
-      item._weight.value = defaultWeight;
+      item._weight.value = utilityConstants.defaultItemWeight;
       return false;
     } else if (recipesToConsider.length == 1) {
       recipe = recipesToConsider.first;
@@ -225,8 +226,8 @@ class Database {
     }
 
     if (traversedRecipes.contains(recipe) || circularRecipes.contains(recipe)) {
-      item._weight.value = defaultWeight;
-      circularRecipes.add(recipe);
+      item._weight.value = utilityConstants.defaultItemWeight;
+      circularRecipes.addAll(traversedRecipes);
       return true;
     }
 
@@ -246,9 +247,7 @@ class Database {
           circularRecipes,
           ingredientItem,
         )) {
-          circularRecipes.add(recipe);
-          traversedRecipes.remove(recipe);
-          item._weight.value = defaultWeight;
+          item._weight.value = utilityConstants.defaultItemWeight;
           return true;
         }
       }
@@ -269,7 +268,7 @@ class Database {
     }
 
     if (recipeWeight == 0) {
-      item._weight.value = defaultWeight;
+      item._weight.value = utilityConstants.defaultItemWeight;
       return false;
     }
 
@@ -279,30 +278,37 @@ class Database {
     );
 
     if (productCount == 0) {
-      item._weight.value = defaultWeight;
+      item._weight.value = utilityConstants.defaultItemWeight;
       return false;
     }
 
-    var weight =
+    var intermediateResult =
         (recipeWeight / productCount) * item.ingredientToWeightCoeffecient;
 
     if (!recipe.allowProductivity) {
-      var simpleResult = rocketLiftWeight / item.stackSize;
+      var simpleResult =
+          utilityConstants.defaultRocketLiftWeight / item.stackSize;
 
-      if (simpleResult >= weight) {
-        weight = simpleResult;
-      }
-    } else {
-      if (rocketLiftWeight / weight / item.stackSize > 1) {
-        // TODO - website says weight should be the following
-        // rocket_lift_weight / floor(stack_amount) / stack_size
-        throw UnimplementedError();
-      }
+      item._weight.value = simpleResult >= intermediateResult
+          ? simpleResult
+          : intermediateResult;
+      return false;
     }
 
-    item._weight.value = weight;
+    var stackAmount =
+        utilityConstants.defaultRocketLiftWeight /
+        intermediateResult /
+        item.stackSize;
 
-    return true;
+    if (stackAmount <= 1) {
+      item._weight.value = intermediateResult;
+    } else {
+      item._weight.value =
+          utilityConstants.defaultRocketLiftWeight /
+          stackAmount.floorToDouble() /
+          item.stackSize;
+    }
+    return false;
   }
 
   Recipe? _sortByName(Recipe recipe1, Recipe recipe2, Item item) {

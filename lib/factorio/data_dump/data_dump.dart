@@ -18,6 +18,7 @@ part 'resource_entity.dart';
 part 'subgroup.dart';
 part 'surface.dart';
 part 'technology.dart';
+part 'utility_constants.dart';
 part 'wagon.dart';
 
 class DataDump {
@@ -38,6 +39,8 @@ class DataDump {
   final Map<String, TechnologyJson> technologies;
   final Map<String, CargoWagonJson> cargoWagons;
   final Map<String, FluidWagonJson> fluidWagons;
+
+  final UtilityConstantsJson utilityConstants;
 
   late final List<PrototypeJson> allJsonObjects = List.unmodifiableOf([
     ...beacons.values,
@@ -123,7 +126,10 @@ class DataDump {
       ], CargoWagonJson.fromJson),
       fluidWagons = _deserialiseJsonMaps(json, const [
         'fluid-wagon',
-      ], FluidWagonJson.fromJson);
+      ], FluidWagonJson.fromJson),
+      utilityConstants = UtilityConstantsJson.fromJson(
+        json['utility-constants']['default'],
+      );
 
   Map<String, dynamic> toJsonWithNulls() {
     Map<String, dynamic> jsonMap = {};
@@ -137,6 +143,8 @@ class DataDump {
         },
       );
     }
+
+    jsonMap['utility-constants'] = {'default': utilityConstants.toJson()};
 
     return jsonMap;
   }
