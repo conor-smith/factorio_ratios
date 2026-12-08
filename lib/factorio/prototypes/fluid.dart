@@ -1,6 +1,6 @@
 part of 'prototypes.dart';
 
-class Fluid extends PrototypeWithIcon implements Craftable {
+class Fluid extends Craftable {
   @override
   final FluidJson _json;
 
@@ -15,38 +15,39 @@ class Fluid extends PrototypeWithIcon implements Craftable {
   final SpentFluidSpecification? spentFluid;
 
   // Late fields
-  @override
-  Set<Recipe> get consumedBy => _consumedBy;
-  @override
-  Set<Recipe> get producedBy => _producedBy;
+  Set<Fluid> get producedBySpending => _producedBySpending.value;
+  Set<PoweredEntity> get producedInEntityBySpending =>
+      _producedInEntityBySpending.value;
 
-  late final Set<Recipe> _consumedBy;
-  late final Set<Recipe> _producedBy;
+  late final ComplexRelationship<Set<Fluid>> _producedBySpending =
+      ComplexRelationship(_database._resolveSpentFluids);
+  late final ComplexRelationship<Set<PoweredEntity>>
+  _producedInEntityBySpending = ComplexRelationship(
+    _database._resolveSpentFluids,
+  );
 
-  Fluid.fromJsonObject(FluidJson super.json)
+  Fluid.fromJsonObject(super.database, FluidJson super.json)
     : _json = json,
       heatCapacity = _convertStringToEnergy(json.heatCapacity ?? '1kJ'),
       fuelValue = _convertStringToEnergy(json.fuelValue),
       spentFluid = json.spentFluid != null
-          ? SpentFluidSpecification.fromJsonObject(json.spentFluid!)
+          ? SpentFluidSpecification.fromJsonObject(database, json.spentFluid!)
           : null,
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
+  void resolveRelationships() {
+    super.resolveRelationships();
 
-    spentFluid?._buildRelationship(database);
+    spentFluid?.resolveRelationships();
 
-    _consumedBy = complexRelationships.itemsToConsumedBy[this] ?? const {};
-    _producedBy = complexRelationships.itemsToProducedBy[this] ?? const {};
+    _producedBySpending.resolve();
+    _producedInEntityBySpending.resolve();
   }
 }
 
-class SpentFluidSpecification {
+class SpentFluidSpecification implements HasRelationships {
+  final Database _database;
   final SpentFluidSpecificationJson _json;
 
   // Delegated fields
@@ -54,26 +55,31 @@ class SpentFluidSpecification {
   double get temperature => _json.temperature ?? 0;
 
   // Late fields
-  Fluid get fluid => _fluid;
+  Fluid get fluid => _fluid.value;
 
-  late final Fluid _fluid;
+  late final SimpleRelationship<Fluid> _fluid = SimpleRelationship(
+    () => _database.fluids[_json.name]!,
+  );
 
-  SpentFluidSpecification.fromJsonObject(this._json);
+  SpentFluidSpecification.fromJsonObject(this._database, this._json);
 
-  void _buildRelationship(Database database) =>
-      _fluid = database.fluids[_json.name]!;
+  @override
+  void resolveRelationships() => _fluid.resolve();
 }
 
-class FluidBox {
+class FluidBox implements HasRelationships {
+  final Database _database;
   final FluidBoxJson _json;
 
   // Late fields
-  Fluid? get filter => _filter;
+  Fluid? get filter => _filter.value;
 
-  late final Fluid? _filter;
+  late final SimpleRelationship<Fluid?> _filter = SimpleRelationship(
+    () => _database.fluids[_json.filter],
+  );
 
-  FluidBox.fromJsonObject(this._json);
+  FluidBox.fromJsonObject(this._database, this._json);
 
-  void _buildRelationships(Database database) =>
-      _filter = database.fluids[_json.filter];
+  @override
+  void resolveRelationships() => _filter.resolve();
 }

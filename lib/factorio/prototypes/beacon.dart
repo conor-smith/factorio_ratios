@@ -16,6 +16,7 @@ class Beacon extends Entity implements PoweredEntity {
   List<double> get profile => _json.profile ?? const [1];
 
   // Calculated fields
+  @override
   final double energyUsage;
   @override
   final EnergySource energySource;
@@ -25,14 +26,19 @@ class Beacon extends Entity implements PoweredEntity {
   final BeaconCounter beaconCounter;
 
   // Late fields
-  Set<String> get allowedModuleCategories => _allowedModuleCategories;
+  Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
-  late final Set<String> _allowedModuleCategories;
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
 
-  Beacon.fromJsonObject(BeaconJson super.json)
+  Beacon.fromJsonObject(super.database, BeaconJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
-      energySource = EnergySource.fromObjectJson(json.energySource),
+      energySource = EnergySource.fromObjectJson(database, json.energySource),
       allowedEffects = Set.unmodifiable(
         (json.allowedEffects ?? const []).map(EffectType.fromJsonString),
       ),
@@ -40,17 +46,12 @@ class Beacon extends Entity implements PoweredEntity {
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
+  void resolveRelationships() {
+    super.resolveRelationships();
 
-    _allowedModuleCategories = _json.allowedModuleCategories != null
-        ? Set.unmodifiable(_json.allowedModuleCategories!)
-        : complexRelationships.allModuleCategories;
+    _allowedModuleCategories.resolve();
 
-    energySource._buildRelationships(database, complexRelationships);
+    energySource.resolveRelationships();
   }
 }
 

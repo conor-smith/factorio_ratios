@@ -5,25 +5,25 @@ class ItemGroup extends PrototypeWithIcon {
   final ItemGroupJson _json;
 
   // late fields
-  Set<ItemSubgroup> get subgroups => _subgroups;
+  Set<ItemSubgroup> get subgroups => _subgroups.value;
 
-  late final Set<ItemSubgroup> _subgroups;
+  late final SimpleRelationship<Set<ItemSubgroup>> _subgroups =
+      SimpleRelationship(
+        () => Set.unmodifiable(
+          _database.subgroups.values.where(
+            (subgroup) => subgroup.group == this,
+          ),
+        ),
+      );
 
-  ItemGroup.fromJsonObject(ItemGroupJson super.json)
+  ItemGroup.fromJsonObject(super.database, ItemGroupJson super.json)
     : _json = json,
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.itemGroup);
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
+  void resolveRelationships() {
+    super.resolveRelationships();
 
-    _subgroups = Set.unmodifiable(
-      database.subgroups.values.where(
-        (subgroup) => subgroup._json.group == name,
-      ),
-    );
+    _subgroups.resolve();
   }
 }

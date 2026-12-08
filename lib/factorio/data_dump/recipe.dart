@@ -14,6 +14,8 @@ class RecipeJson extends PrototypeWithIconJson {
 
   final bool? enabled;
   final bool? hideFromStats;
+  final bool? allowDecomposition;
+  final bool? allowAsIntermediate;
 
   final List<SurfaceConditionJson>? surfaceConditions;
 
@@ -43,6 +45,8 @@ class RecipeJson extends PrototypeWithIconJson {
       maximumProductivity = json['maximum_productivity']?.toDouble(),
       enabled = json['enabled'],
       hideFromStats = json['hide_from_stats'],
+      allowDecomposition = json['allow_decomposition'],
+      allowAsIntermediate = json['allow_as_intermediate'],
       surfaceConditions = _deserialiseOrNullObjectList(
         json['surface_conditions'],
         SurfaceConditionJson.fromJson,
@@ -74,6 +78,8 @@ class RecipeJson extends PrototypeWithIconJson {
       'maximum_productivity': maximumProductivity,
       'enabled': enabled,
       'hide_from_stats': hideFromStats,
+      'allow_decomposition': allowDecomposition,
+      'allow_as_intermediate': allowAsIntermediate,
       'surface_conditions': surfaceConditions
           ?.map((sc) => sc.toJson())
           .toList(growable: false),

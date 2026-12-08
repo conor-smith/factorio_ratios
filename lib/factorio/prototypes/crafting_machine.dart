@@ -17,7 +17,6 @@ class CraftingMachine extends Entity implements PoweredEntity {
   // Calculated fields
   final Set<String> craftingCategories;
 
-  final double energyUsage;
   final EffectReceiver? effectReceiver;
 
   final List<FluidBox> fluidBoxes;
@@ -25,24 +24,41 @@ class CraftingMachine extends Entity implements PoweredEntity {
   final Set<EffectType> allowedEffects;
 
   @override
+  final double energyUsage;
+  @override
   final EnergySource energySource;
 
   // Late fields
-  Set<String> get allowedModuleCategories => _allowedModuleCategories;
+  Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
   Map<Quality, double> get craftingSpeedQualityMultiplier =>
-      _craftingSpeedQualityMultiplier;
-  Map<Quality, int> get moduleSlotsQualityBonus => _moduleSlotsQualityBonus;
+      _craftingSpeedQualityMultiplier.value;
+  Map<Quality, int> get moduleSlotsQualityBonus =>
+      _moduleSlotsQualityBonus.value;
   Map<Quality, double> get energyUsageQualityMultiplier =>
-      _energyUsageQualityMultiplier;
+      _energyUsageQualityMultiplier.value;
 
-  late final Set<String> _allowedModuleCategories;
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
 
-  late final Map<Quality, double> _craftingSpeedQualityMultiplier;
-  late final Map<Quality, int> _moduleSlotsQualityBonus;
-  late final Map<Quality, double> _energyUsageQualityMultiplier;
+  late final SimpleRelationship<Map<Quality, double>>
+  _craftingSpeedQualityMultiplier = SimpleRelationship(
+    () => _convertStringToQualityMap(_json.craftingSpeedQualityMultiplier),
+  );
+  late final SimpleRelationship<Map<Quality, int>> _moduleSlotsQualityBonus =
+      SimpleRelationship(
+        () => _convertStringToQualityMap(_json.moduleSlotsQualityBonus),
+      );
+  late final SimpleRelationship<Map<Quality, double>>
+  _energyUsageQualityMultiplier = SimpleRelationship(
+    () => _convertStringToQualityMap(_json.energyUsageQualityMultiplier),
+  );
 
-  CraftingMachine.fromJsonObject(CraftingMachineJson super.json)
+  CraftingMachine.fromJsonObject(super.database, CraftingMachineJson super.json)
     : _json = json,
       craftingCategories = Set.unmodifiable(json.craftingCategories),
       energyUsage = _convertStringToEnergy(json.energyUsage),
@@ -51,7 +67,7 @@ class CraftingMachine extends Entity implements PoweredEntity {
           : null,
       fluidBoxes = List.unmodifiableOf(
         (json.fluidBoxes ?? const []).map(
-          (fbJson) => FluidBox.fromJsonObject(fbJson),
+          (fbJson) => FluidBox.fromJsonObject(database, fbJson),
         ),
       ),
       allowedEffects = json.allowedEffects != null
@@ -59,41 +75,39 @@ class CraftingMachine extends Entity implements PoweredEntity {
               json.allowedEffects!.map(EffectType.fromJsonString),
             )
           : const {},
-      energySource = EnergySource.fromObjectJson(json.energySource),
+      energySource = EnergySource.fromObjectJson(database, json.energySource),
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
+  void resolveRelationships() {
+    super.resolveRelationships();
 
-    energySource._buildRelationships(database, complexRelationships);
-    for (var fluidBox in fluidBoxes) {
-      fluidBox._buildRelationships(database);
+    for (HasRelationships rlItem in [energySource, ...fluidBoxes]) {
+      rlItem.resolveRelationships();
     }
 
-    _allowedModuleCategories = _json.allowedModuleCategories != null
-        ? Set.unmodifiable(_json.allowedModuleCategories!)
-        : complexRelationships.allModuleCategories;
-
-    _craftingSpeedQualityMultiplier = _convertStringKeysToPrototypes(
-      _json.craftingSpeedQualityMultiplier,
-      database.qualities,
-    );
-    _moduleSlotsQualityBonus = _convertStringKeysToPrototypes(
-      _json.moduleSlotsQualityBonus,
-      database.qualities,
-    );
-    _energyUsageQualityMultiplier = _convertStringKeysToPrototypes(
-      _json.energyUsageQualityMultiplier,
-      database.qualities,
-    );
+    for (var relationship in [
+      _allowedModuleCategories,
+      _craftingSpeedQualityMultiplier,
+      _moduleSlotsQualityBonus,
+      _energyUsageQualityMultiplier,
+    ]) {
+      relationship.resolve();
+    }
   }
+
+  Map<Quality, T> _convertStringToQualityMap<T>(Map<String, T>? stringMap) =>
+      stringMap != null
+      ? Map.unmodifiableOf(
+          stringMap.map(
+            (qualityName, value) =>
+                MapEntry(_database.qualities[qualityName]!, value),
+          ),
+        )
+      : const {};
 }
 
-abstract class EnergySource {
+abstract class EnergySource implements HasRelationships {
   EnergySourceType get type;
   EnergySourceJson get _json;
 
@@ -106,25 +120,27 @@ abstract class EnergySource {
 
   const EnergySource();
 
-  factory EnergySource.fromObjectJson(EnergySourceJson json) =>
-      switch (json.type) {
-        'electric' => ElectricEnergySource.fromJsonObject(
-          json as ElectricEnergySourceJson,
-        ),
-        'burner' => BurnerEnergySource.fromJsonObject(
-          json as BurnerEnergySourceJson,
-        ),
-        'heat' => HeatEnergySource.fromJsonObject(json as HeatEnergySourceJson),
-        'fluid' => FluidEnergySource.fromJsonObject(
-          json as FluidEnergySourceJson,
-        ),
-        _ => VoidEnergySource.fromJsonObject(json as VoidEnergySourceJson),
-      };
-
-  void _buildRelationships(
+  factory EnergySource.fromObjectJson(
     Database database,
-    _ComplexRelationships complexRelationships,
-  ) {}
+    EnergySourceJson json,
+  ) => switch (json.type) {
+    'electric' => ElectricEnergySource.fromJsonObject(
+      json as ElectricEnergySourceJson,
+    ),
+    'burner' => BurnerEnergySource.fromJsonObject(
+      database,
+      json as BurnerEnergySourceJson,
+    ),
+    'heat' => HeatEnergySource.fromJsonObject(json as HeatEnergySourceJson),
+    'fluid' => FluidEnergySource.fromJsonObject(
+      database,
+      json as FluidEnergySourceJson,
+    ),
+    _ => VoidEnergySource.fromJsonObject(json as VoidEnergySourceJson),
+  };
+
+  @override
+  void resolveRelationships() {}
 }
 
 class ElectricEnergySource extends EnergySource {
@@ -144,6 +160,7 @@ class ElectricEnergySource extends EnergySource {
 }
 
 class BurnerEnergySource extends EnergySource {
+  final Database _database;
   @override
   final BurnerEnergySourceJson _json;
 
@@ -160,26 +177,19 @@ class BurnerEnergySource extends EnergySource {
 
   // Late fields
   @override
-  Set<Item> get acceptedFuels => _acceptedFuels;
+  Set<Item> get acceptedFuels => _acceptedFuels.value;
 
-  late final Set<Item> _acceptedFuels;
+  late final ComplexRelationship<Set<Item>> _acceptedFuels =
+      ComplexRelationship(_database._resolveFuelCategoryRelationships);
 
-  BurnerEnergySource.fromJsonObject(this._json)
+  BurnerEnergySource.fromJsonObject(this._database, this._json)
     : fuelCategories = _json.fuelCategories != null
           ? Set.unmodifiable(_json.fuelCategories!)
           : const {'chemical'};
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    _acceptedFuels = Set.unmodifiable(
-      fuelCategories.expand(
-        (category) =>
-            complexRelationships.fuelCategoriesToItems[category] ?? const {},
-      ),
-    );
+  void resolveRelationships() {
+    _acceptedFuels.resolve();
   }
 }
 
@@ -224,35 +234,32 @@ class FluidEnergySource extends EnergySource {
 
   // Late fields
   @override
-  Set<Fluid> get acceptedFuels => _acceptedFuels;
+  Set<Fluid> get acceptedFuels => _acceptedFuels.value;
 
-  late final Set<Fluid> _acceptedFuels;
+  late final SimpleRelationship<Set<Fluid>> _acceptedFuels = SimpleRelationship(
+    () {
+      var fluid = fluidBox.filter;
 
-  FluidEnergySource.fromJsonObject(this._json)
-    : fluidBox = FluidBox.fromJsonObject(_json.fluidBox),
+      if (fluid != null) {
+        return Set.unmodifiable([fluid]);
+      } else {
+        return const {};
+      }
+    },
+  );
+
+  FluidEnergySource.fromJsonObject(Database database, this._json)
+    : fluidBox = FluidBox.fromJsonObject(database, _json.fluidBox),
       spentFluid = _json.spentFluid != null
-          ? SpentFluidSpecification.fromJsonObject(_json.spentFluid!)
+          ? SpentFluidSpecification.fromJsonObject(database, _json.spentFluid!)
           : null;
 
-  // TODO
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    fluidBox._buildRelationships(database);
+  void resolveRelationships() {
+    _acceptedFuels.resolve();
 
-    spentFluid?._buildRelationship(database);
-
-    _acceptedFuels = fluidBox.filter != null
-        ? Set.unmodifiable({fluidBox.filter!})
-        : Set.unmodifiable(
-            database.fluids.values.where(
-              (fluid) =>
-                  fluid.maxTemperature >= minimumInputTemperature ||
-                  fluid.defaultTemperature <= maximumInputTemperature,
-            ),
-          );
+    fluidBox.resolveRelationships();
+    spentFluid?.resolveRelationships();
   }
 }
 
@@ -268,18 +275,3 @@ class VoidEnergySource extends EnergySource {
 
 // Unfortunately, void is a reserved word
 enum EnergySourceType { electric, burner, heat, fluid, voidType }
-
-Map<P, V> _convertStringKeysToPrototypes<P extends Prototype, V>(
-  Map<String, V>? inputJson,
-  Map<String, P> prototypeMap,
-) {
-  if (inputJson == null) {
-    return const {};
-  } else {
-    return Map.unmodifiableOf(
-      inputJson.map(
-        (prototypeName, value) => MapEntry(prototypeMap[prototypeName]!, value),
-      ),
-    );
-  }
-}

@@ -1,340 +1,420 @@
 part of 'prototypes.dart';
 
 class Database {
-  final Map<String, Beacon> beacons;
-  final Map<String, CraftingMachine> craftingMachines;
-  final Map<String, Fluid> fluids;
-  final Map<String, ItemGroup> groups;
-  final Map<String, Item> items;
-  final Map<String, MiningDrill> miningDrills;
-  final Map<String, Module> modules;
-  final Map<String, OffshorePump> offshorePumps;
-  final Map<String, Pump> pumps;
-  final Map<String, Quality> qualities;
-  final Map<String, Recipe> recipes;
-  final Map<String, ResourceEntity> resources;
-  final Map<String, ItemSubgroup> subgroups;
-  final Map<String, Surface> surfaces;
-  final Map<String, Technology> technologies;
-  final Map<String, CargoWagon> cargoWagons;
-  final Map<String, FluidWagon> fluidWagons;
+  final DataDump dataDump;
 
-  final Map<String, Entity> entities;
-  final Map<String, Craftable> craftables;
+  late final Map<String, Beacon> beacons;
+  late final Map<String, CraftingMachine> craftingMachines;
+  late final Map<String, Fluid> fluids;
+  late final Map<String, ItemGroup> groups;
+  late final Map<String, Item> items;
+  late final Map<String, MiningDrill> miningDrills;
+  late final Map<String, Module> modules;
+  late final Map<String, OffshorePump> offshorePumps;
+  late final Map<String, Pump> pumps;
+  late final Map<String, Quality> qualities;
+  late final Map<String, Recipe> recipes;
+  late final Map<String, ResourceEntity> resources;
+  late final Map<String, ItemSubgroup> subgroups;
+  late final Map<String, Surface> surfaces;
+  late final Map<String, Technology> technologies;
+  late final Map<String, CargoWagon> cargoWagons;
+  late final Map<String, FluidWagon> fluidWagons;
 
-  final Quality defaultQuality;
+  late final Map<String, Entity> entities;
+  late final Map<String, Craftable> craftables;
 
-  Database(DataDump dataDump)
-    : this._(
-        beacons: _convertToPrototypeMap(
-          dataDump.beacons,
-          Beacon.fromJsonObject,
-        ),
-        craftingMachines: _convertToPrototypeMap(
-          dataDump.craftingMachines,
-          CraftingMachine.fromJsonObject,
-        ),
-        fluids: _convertToPrototypeMap(dataDump.fluids, Fluid.fromJsonObject),
-        groups: _convertToPrototypeMap(
-          dataDump.groups,
-          ItemGroup.fromJsonObject,
-        ),
-        items: _convertToPrototypeMap(dataDump.items, Item.fromJsonObject),
-        miningDrills: _convertToPrototypeMap(
-          dataDump.miningDrills,
-          MiningDrill.fromJsonObject,
-        ),
-        offshorePumps: _convertToPrototypeMap(
-          dataDump.offshorePumps,
-          OffshorePump.fromJsonObject,
-        ),
-        pumps: _convertToPrototypeMap(dataDump.pumps, Pump.fromJsonObject),
-        qualities: _convertToPrototypeMap(
-          dataDump.qualities,
-          Quality.fromJsonObject,
-        ),
-        recipes: _convertToPrototypeMap(
-          dataDump.recipes,
-          Recipe.fromJsonObject,
-        ),
-        resources: _convertToPrototypeMap(
-          dataDump.resources,
-          ResourceEntity.fromJsonObject,
-        ),
-        subgroups: _convertToPrototypeMap(
-          dataDump.subgroups,
-          ItemSubgroup.fromJsonObject,
-        ),
-        surfaces: _convertToPrototypeMap(
-          dataDump.surfaces,
-          Surface.fromJsonObject,
-        ),
-        technologies: _convertToPrototypeMap(
-          dataDump.technologies,
-          Technology.fromJsonObject,
-        ),
-        cargoWagons: _convertToPrototypeMap(
-          dataDump.cargoWagons,
-          CargoWagon.fromJsonObject,
-        ),
-        fluidWagons: _convertToPrototypeMap(
-          dataDump.fluidWagons,
-          FluidWagon.fromJsonObject,
-        ),
-      );
+  late final Quality defaultQuality;
 
-  Database._({
-    required this.beacons,
-    required this.craftingMachines,
-    required this.fluids,
-    required this.groups,
-    required this.items,
-    required this.miningDrills,
-    required this.offshorePumps,
-    required this.pumps,
-    required this.qualities,
-    required this.recipes,
-    required this.resources,
-    required this.subgroups,
-    required this.surfaces,
-    required this.technologies,
-    required this.cargoWagons,
-    required this.fluidWagons,
-  }) : modules = Map.unmodifiableOf(
-         (Map.of(items)..removeWhere((_, item) => item is! Module)).cast(),
-       ),
-       entities = Map.unmodifiableOf(
-         Map.of(beacons)
-           ..addAll(craftingMachines)
-           ..addAll(miningDrills)
-           ..addAll(offshorePumps)
-           ..addAll(pumps)
-           ..addAll(resources)
-           ..addAll(cargoWagons)
-           ..addAll(fluidWagons),
-       ),
-       craftables = Map.unmodifiableOf(Map.of(items)..addAll(fluids)),
-       defaultQuality = qualities['normal']! {
-    Map<String, Set<Recipe>> craftingCategoriesToRecipes = {};
-    Map<String, Set<CraftingMachine>> craftingCategoriesToMachines = {};
+  // TODO
+  Set<String> get allModuleCategories => throw UnimplementedError();
 
-    Map<String, Set<Item>> fuelCategoriesToItems = {};
-    Map<String, Set<Entity>> fuelCategoriesToEntities = {};
+  Database(this.dataDump) {
+    // TODO - Build maps
+  }
 
-    Map<Craftable, Set<Recipe>> itemsToConsumedBy = {};
-    Map<Craftable, Set<Recipe>> itemsToProducedBy = {};
+  void _resolveFuelCategoryRelationships() {
+    Map<String, Set<Item>> fuelCategoryToItems = {};
+    Map<String, Set<PoweredEntity>> fuelCategoryToMachines = {};
 
-    Map<String, Set<MiningDrill>> resourceCategoriesToDrills = {};
-    Map<String, Set<ResourceEntity>> resourceCategoriesToResources = {};
+    var fuelItems = items.values
+        .where((item) => item.fuelValue > 0)
+        .toList(growable: false);
+    var burnerEntities = entities.values
+        .whereType<PoweredEntity>()
+        .where(
+          (poweredEntity) => poweredEntity.energySource is BurnerEnergySource,
+        )
+        .toList(growable: false);
 
-    Map<Item, Set<Item>> producedBySpoiling = {};
-    Map<Item, Set<Item>> producedByBurning = {};
-
-    for (var recipe in recipes.values) {
-      for (var craftingCat in recipe.categories) {
-        craftingCategoriesToRecipes.update(
-          craftingCat,
-          (catRecipes) => catRecipes..add(recipe),
-          ifAbsent: () => {recipe},
-        );
-      }
-
-      for (var ingredient in recipe.ingredients) {
-        itemsToConsumedBy.update(
-          craftables[ingredient._json.name]!,
-          (consumers) => consumers..add(recipe),
-          ifAbsent: () => {recipe},
-        );
-      }
-      for (var product in recipe.results) {
-        itemsToProducedBy.update(
-          craftables[product._json.name]!,
-          (producers) => producers..add(recipe),
-          ifAbsent: () => {recipe},
-        );
+    for (var fuelItem in fuelItems) {
+      for (var cat in fuelItem.fuelCategories) {
+        _addToOrCreateSubset(fuelCategoryToItems, cat, fuelItem);
       }
     }
-    for (var craftingMachine in craftingMachines.values) {
-      for (var craftingCat in craftingMachine.craftingCategories) {
-        craftingCategoriesToMachines.update(
-          craftingCat,
-          (catMachines) => catMachines..add(craftingMachine),
-          ifAbsent: () => {craftingMachine},
-        );
+
+    for (var burnerEntity in burnerEntities) {
+      for (var cat
+          in (burnerEntity.energySource as BurnerEnergySource).fuelCategories) {
+        _addToOrCreateSubset(fuelCategoryToMachines, cat, burnerEntity);
       }
     }
 
     for (var item in items.values) {
-      if (item.fuelValue > 0) {
-        for (var fuelCat in item.fuelCategories) {
-          fuelCategoriesToItems.update(
-            fuelCat,
-            (catItems) => catItems..add(item),
-            ifAbsent: () => {item},
-          );
+      if (item.fuelValue == 0) {
+        item._consumedAsFuelBy.value = const {};
+      } else {
+        item._consumedAsFuelBy.value = Set.unmodifiable(
+          item.fuelCategories.expand(
+            (cat) => fuelCategoryToMachines[cat] ?? const {},
+          ),
+        );
+      }
+    }
+
+    for (var burnerEntity in burnerEntities) {
+      var burnerSource = burnerEntity.energySource as BurnerEnergySource;
+      burnerSource._acceptedFuels.value = Set.unmodifiable(
+        burnerSource.fuelCategories.expand(
+          (cat) => fuelCategoryToItems[cat] ?? const {},
+        ),
+      );
+    }
+  }
+
+  void _resolvedCraftableRecipeRelationships() {
+    Map<Craftable, Set<Recipe>> itemsToConsumedBy = {};
+    Map<Craftable, Set<Recipe>> itemsToProducedBy = {};
+
+    for (var recipe in recipes.values) {
+      for (var ingredient in recipe.ingredients) {
+        _addToOrCreateSubset(itemsToConsumedBy, ingredient.item, recipe);
+      }
+
+      for (var product in recipe.results) {
+        _addToOrCreateSubset(itemsToProducedBy, product.item, recipe);
+      }
+    }
+
+    _makeSubsetsImmutable(itemsToConsumedBy);
+    _makeSubsetsImmutable(itemsToProducedBy);
+
+    for (var craftable in craftables.values) {
+      craftable._consumedBy.value = itemsToConsumedBy[craftable] ?? const {};
+      craftable._producedBy.value = itemsToProducedBy[craftable] ?? const {};
+    }
+  }
+
+  void _resolveSpentFluids() {
+    Map<Fluid, Set<Fluid>> producedBySpending = {};
+    Map<Fluid, Set<PoweredEntity>> producedInEntityBySpending = {};
+
+    for (var fluid in fluids.values.where(
+      (fluid) => fluid.spentFluid != null,
+    )) {
+      _addToOrCreateSubset(producedBySpending, fluid.spentFluid!.fluid, fluid);
+    }
+
+    for (var poweredEntity in entities.values.whereType<PoweredEntity>()) {
+      var energySource = poweredEntity.energySource;
+
+      if (energySource is FluidEnergySource &&
+          energySource.spentFluid != null) {
+        _addToOrCreateSubset(
+          producedInEntityBySpending,
+          energySource.spentFluid!.fluid,
+          poweredEntity,
+        );
+      }
+    }
+
+    _makeSubsetsImmutable(producedBySpending);
+    _makeSubsetsImmutable(producedInEntityBySpending);
+
+    for (var fluid in fluids.values) {
+      fluid._producedBySpending.value = producedBySpending[fluid] ?? const {};
+      fluid._producedInEntityBySpending.value =
+          producedInEntityBySpending[fluid] ?? const {};
+    }
+  }
+
+  void _resolveBurningAndSpoiling() {
+    Map<Item, Set<Item>> itemToProducedByBurning = {};
+    Map<Item, Set<Item>> itemToProducedBySpoiling = {};
+
+    for (var item in items.values) {
+      if (item.burntResult != null) {
+        _addToOrCreateSubset(itemToProducedByBurning, item.burntResult!, item);
+      }
+
+      if (item.spoilResult != null) {
+        _addToOrCreateSubset(itemToProducedBySpoiling, item.spoilResult!, item);
+      }
+    }
+
+    _makeSubsetsImmutable(itemToProducedByBurning);
+    _makeSubsetsImmutable(itemToProducedBySpoiling);
+
+    for (var item in items.values) {
+      item._producedByBurning.value = itemToProducedByBurning[item] ?? const {};
+      item._producedBySpoiling.value =
+          itemToProducedBySpoiling[item] ?? const {};
+    }
+  }
+
+  void _resolveItemWeights() {
+    Map<Recipe, double> recipeWeights = {};
+    Set<Recipe> circularRecipes = {};
+
+    for (var item in items.values) {
+      _traverseRecipeTreeAndReturnIsCircular(
+        recipeWeights,
+        {},
+        circularRecipes,
+        item,
+      );
+    }
+  }
+
+  bool _traverseRecipeTreeAndReturnIsCircular(
+    Map<Recipe, double> recipeWeights,
+    Set<Recipe> traversedRecipes,
+    Set<Recipe> circularRecipes,
+    Item item,
+  ) {
+    // TODO - get these values from utility constants
+    double rocketLiftWeight = 1000000;
+    double defaultWeight = 100;
+
+    if (item._weight._resolved) {
+      return false;
+    }
+
+    if (item._json.weight != null) {
+      item._weight.value = item._json.weight!;
+      return false;
+    }
+
+    if (item.flags.contains('spawnable') ||
+        item.flags.contains('only-in-cursor')) {
+      item._weight.value = 0;
+      return false;
+    }
+
+    late Recipe recipe;
+    var recipesToConsider = item.producedBy
+        .where(
+          (recipe) =>
+              !recipe.hidden && recipe.enabled && recipe.allowDecomposition,
+        )
+        .toList(growable: false);
+    if (recipesToConsider.isEmpty) {
+      item._weight.value = defaultWeight;
+      return false;
+    } else if (recipesToConsider.length == 1) {
+      recipe = recipesToConsider.first;
+    } else {
+      recipe = recipesToConsider.reduce(
+        (recipe1, recipe2) =>
+            _sortByName(recipe1, recipe2, item) ??
+            _sortByCatalyst(recipe1, recipe2, item) ??
+            _sortByIsIntermediate(recipe1, recipe2) ??
+            _sortBySubgroup(recipe1, recipe2) ??
+            (recipe1.compareTo(recipe2) <= 0 ? recipe1 : recipe2),
+      );
+    }
+
+    if (traversedRecipes.contains(recipe) || circularRecipes.contains(recipe)) {
+      item._weight.value = defaultWeight;
+      circularRecipes.add(recipe);
+      return true;
+    }
+
+    var recipeWeight = recipeWeights[recipe];
+    if (recipeWeight == null) {
+      traversedRecipes.add(recipe);
+
+      // Resolve all required ingredients
+      var unresolvedIngredients = recipe.ingredients
+          .whereType<ItemIngredient>()
+          .map((ingredient) => ingredient.item)
+          .where((item) => !item._weight._resolved);
+      for (var ingredientItem in unresolvedIngredients) {
+        if (_traverseRecipeTreeAndReturnIsCircular(
+          recipeWeights,
+          traversedRecipes,
+          circularRecipes,
+          ingredientItem,
+        )) {
+          circularRecipes.add(recipe);
+          traversedRecipes.remove(recipe);
+          item._weight.value = defaultWeight;
+          return true;
         }
       }
 
-      var spoilResult = items[item._json.spoilResult];
-      if (spoilResult != null) {
-        producedBySpoiling.update(
-          spoilResult,
-          (spoilables) => spoilables..add(item),
-          ifAbsent: () => {item},
-        );
-      }
+      traversedRecipes.remove(recipe);
 
-      var burntResult = items[item._json.burntResult];
-      if (burntResult != null) {
-        producedByBurning.update(
-          burntResult,
-          (burnables) => burnables..add(item),
-          ifAbsent: () => {item},
-        );
-      }
-    }
-
-    for (var poweredEntity in entities.values.whereType<PoweredEntity>().where(
-      (entity) => entity.energySource.type == EnergySourceType.burner,
-    )) {
-      for (var fuelCat
-          in (poweredEntity.energySource as BurnerEnergySource)
-              .fuelCategories) {
-        fuelCategoriesToEntities.update(
-          fuelCat,
-          (fuelledEntities) => fuelledEntities..add(poweredEntity),
-          ifAbsent: () => {poweredEntity},
-        );
-      }
-    }
-
-    for (var drill in miningDrills.values) {
-      for (var resourceCat in drill.resourceCategories) {
-        resourceCategoriesToDrills.update(
-          resourceCat,
-          (catDrills) => catDrills..add(drill),
-          ifAbsent: () => {drill},
-        );
-      }
-    }
-    for (var resource in resources.values) {
-      resourceCategoriesToResources.update(
-        resource.category,
-        (catResources) => catResources..add(resource),
-        ifAbsent: () => {resource},
+      recipeWeight = recipe.ingredients.fold<double>(
+        0,
+        (sum, ingredient) =>
+            sum +
+            switch (ingredient.type) {
+              ProductType.item =>
+                (ingredient as ItemIngredient).item.weight * ingredient.amount,
+              ProductType.fluid => ingredient.amount * 100,
+            },
       );
+      recipeWeights[recipe] = recipeWeight;
     }
 
-    var complexRelationships = _ComplexRelationships(
-      allModuleCategories: modules.values.map((module) => module.category),
-      craftingCategoriesToMachines: craftingCategoriesToMachines,
-      craftingCategoriesToRecipes: craftingCategoriesToRecipes,
-      fuelCategoriesToItems: fuelCategoriesToItems,
-      fuelCategoriesToEntities: fuelCategoriesToEntities,
-      itemsToConsumedBy: itemsToConsumedBy,
-      itemsToProducedBy: itemsToProducedBy,
-      resourceCategoriesToDrills: resourceCategoriesToDrills,
-      resourceCategoriesToResources: resourceCategoriesToResources,
-      producedBySpoiling: producedBySpoiling,
-      producedByBurning: producedByBurning,
+    if (recipeWeight == 0) {
+      item._weight.value = defaultWeight;
+      return false;
+    }
+
+    var productCount = recipe.results.fold(
+      0.0,
+      (sum, product) => sum + product.avgAmount,
     );
 
-    for (Prototype prototype in [
-      ...beacons.values,
-      ...craftingMachines.values,
-      ...fluids.values,
-      ...groups.values,
-      ...items.values,
-      ...miningDrills.values,
-      ...offshorePumps.values,
-      ...pumps.values,
-      ...qualities.values,
-      ...recipes.values,
-      ...resources.values,
-      ...subgroups.values,
-      ...surfaces.values,
-      ...technologies.values,
-      ...cargoWagons.values,
-      ...fluidWagons.values,
-    ]) {
-      try {
-        prototype._buildRelationships(this, complexRelationships);
-      } catch (e, st) {
-        throw FactorioException.withCause(
-          'Encountered error when building relationships for item ${prototype.name}',
-          e,
-          st,
-        );
+    if (productCount == 0) {
+      item._weight.value = defaultWeight;
+      return false;
+    }
+
+    var weight =
+        (recipeWeight / productCount) * item.ingredientToWeightCoeffecient;
+
+    if (!recipe.allowProductivity) {
+      var simpleResult = rocketLiftWeight / item.stackSize;
+
+      if (simpleResult >= weight) {
+        weight = simpleResult;
+      }
+    } else {
+      if (rocketLiftWeight / weight / item.stackSize > 1) {
+        // TODO - website says weight should be the following
+        // rocket_lift_weight / floor(stack_amount) / stack_size
+        throw UnimplementedError();
       }
     }
-  }
-}
 
-class _ComplexRelationships {
-  final Set<String> allModuleCategories;
+    item._weight.value = weight;
 
-  final Map<String, Set<CraftingMachine>> craftingCategoriesToMachines;
-  final Map<String, Set<Recipe>> craftingCategoriesToRecipes;
-
-  final Map<String, Set<Item>> fuelCategoriesToItems;
-  final Map<String, Set<Entity>> fuelCategoriesToEntities;
-
-  final Map<Craftable, Set<Recipe>> itemsToConsumedBy;
-  final Map<Craftable, Set<Recipe>> itemsToProducedBy;
-
-  final Map<String, Set<MiningDrill>> resourceCategoriesToDrills;
-  final Map<String, Set<ResourceEntity>> resourceCategoriesToResources;
-
-  final Map<Item, Set<Item>> producedBySpoiling;
-  final Map<Item, Set<Item>> producedByBurning;
-
-  _ComplexRelationships({
-    required Iterable<String> allModuleCategories,
-    required this.craftingCategoriesToMachines,
-    required this.craftingCategoriesToRecipes,
-    required this.fuelCategoriesToItems,
-    required this.fuelCategoriesToEntities,
-    required this.itemsToConsumedBy,
-    required this.itemsToProducedBy,
-    required this.resourceCategoriesToDrills,
-    required this.resourceCategoriesToResources,
-    required this.producedBySpoiling,
-    required this.producedByBurning,
-  }) : allModuleCategories = Set.unmodifiable(allModuleCategories) {
-    makeInternalSetsUnmodifiable(craftingCategoriesToMachines);
-    makeInternalSetsUnmodifiable(craftingCategoriesToRecipes);
-
-    makeInternalSetsUnmodifiable(fuelCategoriesToItems);
-    makeInternalSetsUnmodifiable(fuelCategoriesToEntities);
-
-    makeInternalSetsUnmodifiable(itemsToConsumedBy);
-    makeInternalSetsUnmodifiable(itemsToProducedBy);
-
-    makeInternalSetsUnmodifiable(resourceCategoriesToDrills);
-    makeInternalSetsUnmodifiable(resourceCategoriesToResources);
-
-    makeInternalSetsUnmodifiable(producedBySpoiling);
-    makeInternalSetsUnmodifiable(producedByBurning);
+    return true;
   }
 
-  void makeInternalSetsUnmodifiable<K, T>(Map<K, Set<T>> toUpdate) =>
-      toUpdate.updateAll((_, elements) => Set.unmodifiable(elements));
-}
-
-Map<String, P>
-_convertToPrototypeMap<P extends Prototype, J extends PrototypeJson>(
-  Map<String, J> jsonObjects,
-  P Function(J) mappingFunction,
-) => Map.unmodifiableOf(
-  jsonObjects.map((key, jsonObject) {
-    try {
-      return MapEntry(key, mappingFunction(jsonObject));
-    } catch (e, st) {
-      throw FactorioException.withCause(
-        'Encountered exception when building prototype ${jsonObject.name} of type ${jsonObject.type}',
-        e,
-        st,
-      );
+  Recipe? _sortByName(Recipe recipe1, Recipe recipe2, Item item) {
+    if (recipe1.name == item.name) {
+      return recipe1;
+    } else if (recipe2.name == item.name) {
+      return recipe2;
+    } else {
+      return null;
     }
-  }),
-);
+  }
+
+  Recipe? _sortByCatalyst(Recipe recipe1, Recipe recipe2, Item item) {
+    var recipe1IsCatalyst = _isCatalyst(recipe1, item);
+    var recipe2IsCatalyst = _isCatalyst(recipe2, item);
+
+    if (!recipe1IsCatalyst && recipe2IsCatalyst) {
+      return recipe1;
+    } else if (recipe1IsCatalyst && !recipe2IsCatalyst) {
+      return recipe2;
+    } else {
+      return null;
+    }
+  }
+
+  Recipe? _sortByIsIntermediate(Recipe recipe1, Recipe recipe2) {
+    if (recipe1.allowAsIntermediate && !recipe2.allowAsIntermediate) {
+      return recipe1;
+    } else if (!recipe1.allowAsIntermediate && recipe2.allowAsIntermediate) {
+      return recipe2;
+    } else {
+      return null;
+    }
+  }
+
+  Recipe? _sortBySubgroup(Recipe recipe1, Recipe recipe2) {
+    if (recipe1.subgroup == null || recipe2.subgroup == null) {
+      return null;
+    }
+
+    var subgroupOrdering = recipe1.subgroup!.compareTo(recipe2.subgroup!);
+
+    if (subgroupOrdering < 0) {
+      return recipe1;
+    } else if (subgroupOrdering > 0) {
+      return recipe2;
+    } else {
+      return null;
+    }
+  }
+
+  bool _isCatalyst(Recipe recipe, Item item) =>
+      recipe.ingredients.any((ingredient) => ingredient.item == item) &&
+      recipe.results.any((product) => product.item == item);
+
+  void _addToOrCreateSubset<K, T>(Map<K, Set<T>> map, K key, T toAdd) => map
+      .update(key, (itemSet) => itemSet..add(toAdd), ifAbsent: () => {toAdd});
+
+  void _makeSubsetsImmutable<K, T>(Map<K, Set<T>> map) =>
+      map.updateAll((_, subset) => Set.unmodifiable(subset));
+}
+
+abstract class Relationship<T> {
+  late final T _value;
+  bool _resolved = false;
+
+  T get value {
+    if (!_resolved) {
+      resolve();
+    }
+
+    return _value;
+  }
+
+  void resolve();
+}
+
+class ComplexRelationship<T> extends Relationship<T> {
+  final Function() _setValue;
+
+  ComplexRelationship(this._setValue);
+
+  set value(T toSet) {
+    _resolved = true;
+    _value = toSet;
+  }
+
+  @override
+  void resolve() {
+    if (!_resolved) {
+      _setValue();
+    }
+  }
+}
+
+class SimpleRelationship<T> extends Relationship<T> {
+  final T Function() _resolveValue;
+
+  SimpleRelationship(this._resolveValue);
+
+  @override
+  T get value => _value;
+
+  @override
+  void resolve() {
+    if (_resolved = false) {
+      _value = _resolveValue();
+      _resolved = true;
+    }
+  }
+}
+
+abstract class HasRelationships {
+  void resolveRelationships();
+}

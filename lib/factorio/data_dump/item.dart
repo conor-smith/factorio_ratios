@@ -16,6 +16,8 @@ class ItemJson extends PrototypeWithIconJson {
 
   final String? plantResult;
 
+  final List<String>? flags;
+
   final int? spoilTicks;
   final bool? qualityAffectsSpoilTicks;
 
@@ -36,6 +38,7 @@ class ItemJson extends PrototypeWithIconJson {
       spoilQualityMax = json['spoil_quality_max'],
       spoilQualityChange = json['spoil_quality_change'],
       plantResult = json['plant_result'],
+      flags = _deserialiseStringList(json['flags']),
       spoilTicks = json['spoil_ticks'],
       qualityAffectsSpoilTicks = json['quality_affects_spoil_ticks'],
       fuelValue = json['fuel_value'],
@@ -64,6 +67,7 @@ class ItemJson extends PrototypeWithIconJson {
       'spoil_quality_max': spoilQualityMax,
       'spoil_quality_change': spoilQualityChange,
       'plant_result': plantResult,
+      'flags': flags,
       'spoil_ticks': spoilTicks,
       'quality_affects_spoil_ticks': qualityAffectsSpoilTicks,
       'fuel_value': fuelValue,

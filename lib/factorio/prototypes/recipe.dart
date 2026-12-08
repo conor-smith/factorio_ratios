@@ -20,6 +20,8 @@ class Recipe extends PrototypeWithIcon {
   double get maximumProductivity => _json.maximumProductivity ?? 3;
 
   bool get hideFromStats => _json.hideFromStats ?? false;
+  bool get allowDecomposition => _json.allowDecomposition ?? true;
+  bool get allowAsIntermediate => _json.allowAsIntermediate ?? true;
 
   bool get allowConsumption => _json.allowConsumption ?? true;
   bool get allowSpeed => _json.allowSpeed ?? true;
@@ -224,17 +226,19 @@ class FluidIngredient extends Ingredient {
       _item = database.fluids[_json.name]!;
 }
 
-abstract class Product {
+abstract class Product implements HasRelationships {
   ProductJson get _json;
   Craftable get item;
   ProductType get type;
+
+  double get avgAmount;
 
   // Delegated fields
   String get name => _json.name;
 
   double? get amount => _json.amount;
-  double get amountMin => _json.amountMin ?? _json.amount!;
-  double get amountMax => _json.amountMax ?? _json.amount!;
+  double? get amountMin => _json.amountMin ?? _json.amount;
+  double? get amountMax => _json.amountMax ?? _json.amount;
 
   double get ignoredByStats => _json.ignoredByStats ?? 0;
   double get ignoredByProductivity =>
@@ -281,8 +285,6 @@ class ItemProduct extends Product {
 
   late final Quality? _qualityMin;
   late final Quality? _qualityMax;
-
-  ItemProduct.fromJsonObject(this._json);
 
   @override
   void _buildRelationships(Database database) {

@@ -36,7 +36,8 @@ const Map<String, double> _multipliers = {
   "Q": 1.0e30,
 };
 
-abstract class Prototype {
+abstract class Prototype implements HasRelationships, Comparable<Prototype> {
+  final Database _database;
   PrototypeJson get _json;
 
   // Delegated fields
@@ -45,15 +46,20 @@ abstract class Prototype {
   String get order => _json.order ?? '';
   bool get hidden => _json.hidden ?? false;
 
-  // Late fields
-  ItemSubgroup? get subgroup => _subgroup;
+  // Relationships
+  ItemSubgroup? get subgroup => _subgroup.value;
 
-  late final ItemSubgroup? _subgroup;
+  late final SimpleRelationship<ItemSubgroup?> _subgroup = SimpleRelationship(
+    () => _database.subgroups[_json.subgroup],
+  );
 
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) => _subgroup = database.subgroups[_json.subgroup];
+  Prototype.fromJsonObject(this._database);
+
+  @override
+  void resolveRelationships() => _subgroup.resolve();
+
+  @override
+  int compareTo(Prototype other) => order.compareTo(other.order);
 }
 
 abstract class PrototypeWithIcon extends Prototype {
@@ -63,14 +69,34 @@ abstract class PrototypeWithIcon extends Prototype {
   final Icon icon;
 
   PrototypeWithIcon.fromJsonObject(
+    super.database,
     PrototypeWithIconJson json, {
     ExpectedIconSize expectedIconSize = ExpectedIconSize.other,
-  }) : icon = Icon.fromJsonObject(json, expectedIconSize);
+  }) : icon = Icon.fromJsonObject(json, expectedIconSize),
+       super.fromJsonObject();
 }
 
-abstract class Craftable implements PrototypeWithIcon {
-  Set<Recipe> get consumedBy;
-  Set<Recipe> get producedBy;
+abstract class Craftable extends PrototypeWithIcon {
+  // Late fields
+  Set<Recipe> get consumedBy => _consumedBy.value;
+  Set<Recipe> get producedBy => _producedBy.value;
+
+  late final ComplexRelationship<Set<Recipe>> _consumedBy = ComplexRelationship(
+    _database._resolvedCraftableRecipeRelationships,
+  );
+  late final ComplexRelationship<Set<Recipe>> _producedBy = ComplexRelationship(
+    _database._resolvedCraftableRecipeRelationships,
+  );
+
+  Craftable.fromJsonObject(super.database, super.json) : super.fromJsonObject();
+
+  @override
+  void resolveRelationships() {
+    super.resolveRelationships();
+
+    _consumedBy.resolve();
+    _producedBy.resolve();
+  }
 }
 
 enum EffectType {

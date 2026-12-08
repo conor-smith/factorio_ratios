@@ -1,6 +1,6 @@
 part of 'prototypes.dart';
 
-abstract class Item extends PrototypeWithIcon implements Craftable {
+abstract class Item extends Craftable {
   @override
   ItemJson get _json;
 
@@ -12,56 +12,69 @@ abstract class Item extends PrototypeWithIcon implements Craftable {
   int get spoilTicks => _json.spoilTicks ?? 0;
   bool get qualityAffectsSpoilTicks => _json.qualityAffectsSpoilTicks ?? true;
 
+  double get ingredientToWeightCoeffecient =>
+      _json.ingredientToWeightCoefficient ?? 0.5;
+
   // Calculated fields
   final Set<String> fuelCategories;
   final double fuelValue;
 
+  final Set<String> flags;
+
   final List<ItemProduct> rocketLaunchProducts;
 
   // Late fields
-  @override
-  Set<Recipe> get consumedBy => _consumedBy;
-  @override
-  Set<Recipe> get producedBy => _producedBy;
+  Set<Entity> get consumedAsFuelBy => _consumedAsFuelBy.value;
 
-  Set<Entity> get consumedAsFuelBy => _consumedAsFuelBy;
+  Entity? get placeResult => _placeResult.value;
 
-  Entity? get placeResult => _placeResult;
+  Item? get burntResult => _burntResult.value;
 
-  Item? get burntResult => _burntResult;
+  Set<Item> get producedBySpoiling => _producedBySpoiling.value;
+  Set<Item> get producedByBurning => _producedByBurning.value;
 
-  Set<Item> get producedBySpoiling => _producedBySpoiling;
-  Set<Item> get producedByBurning => _producedByBurning;
+  Item? get spoilResult => _spoilResult.value;
+  Quality? get spoilQualityMin => _spoilQualityMin.value;
+  Quality? get spoilQualityMax => _spoilQualityMax.value;
 
-  Item? get spoilResult => _spoilResult;
-  Quality? get spoilQualityMin => _spoilQualityMin;
-  Quality? get spoilQualityMax => _spoilQualityMax;
+  double get weight => _weight.value;
 
-  double get weight => _weight;
+  late final ComplexRelationship<Set<Entity>> _consumedAsFuelBy =
+      ComplexRelationship(_database._resolveFuelCategoryRelationships);
 
-  late final Set<Recipe> _consumedBy;
-  late final Set<Recipe> _producedBy;
+  late final SimpleRelationship<Entity?> _placeResult = SimpleRelationship(
+    () => _database.entities[_json.placeResult],
+  );
 
-  late final Set<Entity> _consumedAsFuelBy;
+  late final ComplexRelationship<Set<Item>> _producedBySpoiling =
+      ComplexRelationship(_database._resolveBurningAndSpoiling);
+  late final ComplexRelationship<Set<Item>> _producedByBurning =
+      ComplexRelationship(_database._resolveBurningAndSpoiling);
 
-  late final Entity? _placeResult;
+  late final SimpleRelationship<Item?> _burntResult = SimpleRelationship(
+    () => _database.items[_json.burntResult],
+  );
 
-  late final Set<Item> _producedBySpoiling;
-  late final Set<Item> _producedByBurning;
+  late final SimpleRelationship<Item?> _spoilResult = SimpleRelationship(
+    () => _database.items[_json.spoilResult],
+  );
+  late final SimpleRelationship<Quality?> _spoilQualityMin = SimpleRelationship(
+    () => _database.qualities[_json.spoilQualityMin],
+  );
+  late final SimpleRelationship<Quality?> _spoilQualityMax = SimpleRelationship(
+    () => _database.qualities[_json.spoilQualityMax],
+  );
 
-  late final Item? _burntResult;
+  late final ComplexRelationship<double> _weight = ComplexRelationship(
+    _database._resolveItemWeights,
+  );
 
-  late final Item? _spoilResult;
-  late final Quality? _spoilQualityMin;
-  late final Quality? _spoilQualityMax;
-
-  late final double _weight;
-
-  Item._fromJsonObject(ItemJson super.json)
+  Item._fromJsonObject(super.database, ItemJson super.json)
     : fuelCategories = json.fuelCategories != null
           ? Set.unmodifiable(json.fuelCategories!)
           : const {},
       fuelValue = _convertStringToEnergy(json.fuelValue),
+      flags = json.flags != null ? Set.unmodifiable(json.flags!) : const {},
       rocketLaunchProducts = List.unmodifiableOf(
         (json.rocketLaunchProducts ?? const []).map(
           (productJson) => ItemProduct.fromJsonObject(productJson),
@@ -69,50 +82,18 @@ abstract class Item extends PrototypeWithIcon implements Craftable {
       ),
       super.fromJsonObject();
 
-  factory Item.fromJsonObject(ItemJson json) => switch (json.type) {
-    'module' => Module.fromJsonObject(json as ModuleJson),
-    _ => _ItemImpl.fromJsonObject(json),
-  };
-
-  @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    for (var rlp in rocketLaunchProducts) {
-      rlp._buildRelationships(database);
-    }
-
-    _consumedBy = complexRelationships.itemsToConsumedBy[this] ?? const {};
-    _producedBy = complexRelationships.itemsToProducedBy[this] ?? const {};
-
-    _consumedAsFuelBy = Set.unmodifiable(
-      fuelCategories.expand(
-        (category) =>
-            complexRelationships.fuelCategoriesToEntities[category] ?? const {},
-      ),
-    );
-
-    _placeResult = database.entities[_json.placeResult];
-
-    _burntResult = database.items[_json.burntResult];
-
-    _producedBySpoiling =
-        complexRelationships.producedBySpoiling[this] ?? const {};
-    _producedByBurning =
-        complexRelationships.producedByBurning[this] ?? const {};
-
-    _spoilResult = database.items[_json.spoilResult];
-    _spoilQualityMin = database.qualities[_json.spoilQualityMin];
-    _spoilQualityMax = database.qualities[_json.spoilQualityMax];
-  }
+  factory Item.fromJsonObject(Database database, ItemJson json) =>
+      switch (json.type) {
+        'module' => Module.fromJsonObject(json as ModuleJson),
+        _ => _ItemImpl.fromJsonObject(database, json),
+      };
 }
 
 class _ItemImpl extends Item {
   @override
   final ItemJson _json;
 
-  _ItemImpl.fromJsonObject(super.json) : _json = json, super._fromJsonObject();
+  _ItemImpl.fromJsonObject(super.database, super.json)
+    : _json = json,
+      super._fromJsonObject();
 }

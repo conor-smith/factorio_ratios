@@ -14,44 +14,45 @@ abstract class Entity extends PrototypeWithIcon {
   final List<ItemToPlace> placeableBy;
 
   // Late fields
-  Entity? get nextUpgrade => _nextUpgrade;
+  Entity? get nextUpgrade => _nextUpgrade.value;
 
-  late final Entity? _nextUpgrade;
+  late final SimpleRelationship<Entity?> _nextUpgrade = SimpleRelationship(
+    () => _database.entities[_json.nextUpgrade],
+  );
 
-  Entity.fromJsonObject(EntityJson super.json)
+  Entity.fromJsonObject(super.database, EntityJson super.json)
     : minable = json.minable != null
-          ? MinableProperties.fromJsonObject(json.minable!)
+          ? MinableProperties.fromJsonObject(database, json.minable!)
           : null,
       heatingEnergy = _convertStringToEnergy(json.heatingEnergy),
       placeableBy = List.unmodifiableOf(
         (json.placeableBy ?? const []).map(
-          (pbJson) => ItemToPlace.fromJsonObject(pbJson),
+          (pbJson) => ItemToPlace.fromJsonObject(database, pbJson),
         ),
       ),
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
+  void resolveRelationships() {
+    super.resolveRelationships();
 
-    minable?._buildRelationships(database);
+    minable?.resolveRelationships();
 
-    for (var toPlace in placeableBy) {
-      toPlace._buildRelationships(database);
+    for (var rlItem in placeableBy) {
+      rlItem.resolveRelationships();
     }
 
-    _nextUpgrade = database.entities[_json.nextUpgrade];
+    _nextUpgrade.resolve();
   }
 }
 
 abstract class PoweredEntity implements Entity {
   EnergySource get energySource;
+  double get energyUsage;
 }
 
-class MinableProperties {
+class MinableProperties implements HasRelationships {
+  final Database _database;
   final MinablePropertiesJson _json;
 
   // Delegated fields
@@ -63,11 +64,13 @@ class MinableProperties {
   final List<Product> results;
 
   // Late fields
-  Fluid? get requiredFluid => _requiredFluid;
+  Fluid? get requiredFluid => _requiredFluid.value;
 
-  late final Fluid? _requiredFluid;
+  late final SimpleRelationship<Fluid?> _requiredFluid = SimpleRelationship(
+    () => _database.fluids[_json.requiredFluid],
+  );
 
-  MinableProperties.fromJsonObject(this._json)
+  MinableProperties.fromJsonObject(this._database, this._json)
     : results = _json.results != null
           ? List.unmodifiableOf(
               _json.results!.map((pJson) => Product.fromJsonObject(pJson)),
@@ -83,28 +86,32 @@ class MinableProperties {
             ])
           : const [];
 
-  void _buildRelationships(Database database) {
-    _requiredFluid = database.fluids[_json.requiredFluid];
+  @override
+  void resolveRelationships() {
+    _requiredFluid.resolve();
 
-    for (var result in results) {
-      result._buildRelationships(database);
+    for (var product in results) {
+      product.resolveRelationships();
     }
   }
 }
 
-class ItemToPlace {
+class ItemToPlace implements HasRelationships {
+  final Database _database;
   final ItemToPlaceJson _json;
 
   // Delegated fields
   int get count => _json.count;
 
   // Late fields
-  Item get item => _item;
+  Item get item => _item.value;
 
-  late final Item _item;
+  late final SimpleRelationship<Item> _item = SimpleRelationship(
+    () => _database.items[_json.item]!,
+  );
 
-  ItemToPlace.fromJsonObject(this._json);
+  ItemToPlace.fromJsonObject(this._database, this._json);
 
-  void _buildRelationships(Database database) =>
-      _item = database.items[_json.item]!;
+  @override
+  void resolveRelationships() => _item.resolve();
 }
