@@ -19,7 +19,6 @@ class Database {
   late final Map<String, ItemGroup> groups;
   late final Map<String, Item> items;
   late final Map<String, MiningDrill> miningDrills;
-  late final Map<String, Module> modules;
   late final Map<String, OffshorePump> offshorePumps;
   late final Map<String, Pump> pumps;
   late final Map<String, Quality> qualities;
@@ -31,19 +30,126 @@ class Database {
   late final Map<String, CargoWagon> cargoWagons;
   late final Map<String, FluidWagon> fluidWagons;
 
+  late final Map<String, Module> modules;
   late final Map<String, Entity> entities;
   late final Map<String, Craftable> craftables;
 
   late final Quality defaultQuality;
 
+  late final Set<String> allModuleCategories;
+
   UtilityConstants get utilityConstants => dataDump.utilityConstants;
 
-  // TODO
-  Set<String> get allModuleCategories => throw UnimplementedError();
-
   Database(this.dataDump) {
-    // TODO - Build maps
+    beacons = _convertJsonObjectToPrototype(
+      dataDump.beacons,
+      Beacon.fromJsonObject,
+    );
+    craftingMachines = _convertJsonObjectToPrototype(
+      dataDump.craftingMachines,
+      CraftingMachine.fromJsonObject,
+    );
+    fluids = _convertJsonObjectToPrototype(
+      dataDump.fluids,
+      Fluid.fromJsonObject,
+    );
+    groups = _convertJsonObjectToPrototype(
+      dataDump.groups,
+      ItemGroup.fromJsonObject,
+    );
+    items = _convertJsonObjectToPrototype(dataDump.items, Item.fromJsonObject);
+    miningDrills = _convertJsonObjectToPrototype(
+      dataDump.miningDrills,
+      MiningDrill.fromJsonObject,
+    );
+    offshorePumps = _convertJsonObjectToPrototype(
+      dataDump.offshorePumps,
+      OffshorePump.fromJsonObject,
+    );
+    pumps = _convertJsonObjectToPrototype(dataDump.pumps, Pump.fromJsonObject);
+    qualities = _convertJsonObjectToPrototype(
+      dataDump.qualities,
+      Quality.fromJsonObject,
+    );
+    recipes = _convertJsonObjectToPrototype(
+      dataDump.recipes,
+      Recipe.fromJsonObject,
+    );
+    resources = _convertJsonObjectToPrototype(
+      dataDump.resources,
+      ResourceEntity.fromJsonObject,
+    );
+    subgroups = _convertJsonObjectToPrototype(
+      dataDump.subgroups,
+      ItemSubgroup.fromJsonObject,
+    );
+    surfaces = _convertJsonObjectToPrototype(
+      dataDump.surfaces,
+      Surface.fromJsonObject,
+    );
+    technologies = _convertJsonObjectToPrototype(
+      dataDump.technologies,
+      Technology.fromJsonObject,
+    );
+    cargoWagons = _convertJsonObjectToPrototype(
+      dataDump.cargoWagons,
+      CargoWagon.fromJsonObject,
+    );
+    fluidWagons = _convertJsonObjectToPrototype(
+      dataDump.fluidWagons,
+      FluidWagon.fromJsonObject,
+    );
+
+    modules = Map.unmodifiableOf(
+      Map.fromEntries(items.entries.whereType<MapEntry<String, Module>>()),
+    );
+    entities = Map.unmodifiableOf(
+      Map.of(craftingMachines)
+        ..addAll(miningDrills)
+        ..addAll(offshorePumps)
+        ..addAll(pumps)
+        ..addAll(resources)
+        ..addAll(cargoWagons)
+        ..addAll(fluidWagons),
+    );
+    craftables = Map.unmodifiableOf(Map.of(items)..addAll(fluids));
+
+    allModuleCategories = Set.unmodifiable(
+      modules.values.map((module) => module.category),
+    );
+
+    for (var relationship
+        in beacons.values
+            .cast<Prototype>()
+            .followedBy(craftingMachines.values)
+            .followedBy(fluids.values)
+            .followedBy(groups.values)
+            .followedBy(items.values)
+            .followedBy(miningDrills.values)
+            .followedBy(offshorePumps.values)
+            .followedBy(pumps.values)
+            .followedBy(qualities.values)
+            .followedBy(recipes.values)
+            .followedBy(resources.values)
+            .followedBy(subgroups.values)
+            .followedBy(surfaces.values)
+            .followedBy(technologies.values)
+            .followedBy(cargoWagons.values)
+            .followedBy(fluidWagons.values)
+            .expand((prototype) => prototype.getRelationships())) {
+      relationship.resolve();
+    }
   }
+
+  Map<String, P> _convertJsonObjectToPrototype<
+    P extends Prototype,
+    J extends PrototypeJson
+  >(Map<String, J> jsonMap, P Function(Database, J) mappingFunction) =>
+      Map.unmodifiableOf(
+        jsonMap.map(
+          (key, jsonObject) => MapEntry(key, mappingFunction(this, jsonObject)),
+        ),
+      );
 
   void _resolveFuelCategoryRelationships() {
     Map<String, Set<Item>> fuelCategoryToItems = {};
@@ -464,9 +570,7 @@ abstract class Relationship<T> {
   bool _resolved = false;
 
   T get value {
-    if (!_resolved) {
-      resolve();
-    }
+    resolve();
 
     return _value;
   }
@@ -480,8 +584,10 @@ class ComplexRelationship<T> extends Relationship<T> {
   ComplexRelationship(this._setValue);
 
   set value(T toSet) {
-    _resolved = true;
-    _value = toSet;
+    if (!_resolved) {
+      _value = toSet;
+      _resolved = true;
+    }
   }
 
   @override
@@ -498,11 +604,8 @@ class SimpleRelationship<T> extends Relationship<T> {
   SimpleRelationship(this._resolveValue);
 
   @override
-  T get value => _value;
-
-  @override
   void resolve() {
-    if (_resolved = false) {
+    if (!_resolved) {
       _value = _resolveValue();
       _resolved = true;
     }
