@@ -36,14 +36,12 @@ class Fluid extends Craftable {
       super.fromJsonObject();
 
   @override
-  void resolveRelationships() {
-    super.resolveRelationships();
-
-    spentFluid?.resolveRelationships();
-
-    _producedBySpending.resolve();
-    _producedInEntityBySpending.resolve();
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...spentFluid?.getRelationships() ?? const [],
+        _producedBySpending,
+        _producedInEntityBySpending,
+      ]);
 }
 
 class SpentFluidSpecification implements HasRelationships {
@@ -64,7 +62,7 @@ class SpentFluidSpecification implements HasRelationships {
   SpentFluidSpecification.fromJsonObject(this._database, this._json);
 
   @override
-  void resolveRelationships() => _fluid.resolve();
+  Iterable<Relationship> getRelationships() => [_fluid];
 }
 
 class FluidBox implements HasRelationships {
@@ -81,5 +79,5 @@ class FluidBox implements HasRelationships {
   FluidBox.fromJsonObject(this._database, this._json);
 
   @override
-  void resolveRelationships() => _filter.resolve();
+  Iterable<Relationship> getRelationships() => [_filter];
 }

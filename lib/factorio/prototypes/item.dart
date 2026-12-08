@@ -77,16 +77,31 @@ abstract class Item extends Craftable {
       flags = json.flags != null ? Set.unmodifiable(json.flags!) : const {},
       rocketLaunchProducts = List.unmodifiableOf(
         (json.rocketLaunchProducts ?? const []).map(
-          (productJson) => ItemProduct.fromJsonObject(productJson),
+          (productJson) => ItemProduct.fromJsonObject(database, productJson),
         ),
       ),
       super.fromJsonObject();
 
   factory Item.fromJsonObject(Database database, ItemJson json) =>
       switch (json.type) {
-        'module' => Module.fromJsonObject(json as ModuleJson),
+        'module' => Module.fromJsonObject(database, json as ModuleJson),
         _ => _ItemImpl.fromJsonObject(database, json),
       };
+
+  @override
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...rocketLaunchProducts.expand((rlp) => rlp.getRelationships()),
+        _consumedAsFuelBy,
+        _placeResult,
+        _burntResult,
+        _spoilResult,
+        _producedByBurning,
+        _producedBySpoiling,
+        _spoilQualityMin,
+        _spoilQualityMax,
+        _weight,
+      ]);
 }
 
 class _ItemImpl extends Item {

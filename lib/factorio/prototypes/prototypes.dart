@@ -56,7 +56,7 @@ abstract class Prototype implements HasRelationships, Comparable<Prototype> {
   Prototype.fromJsonObject(this._database);
 
   @override
-  void resolveRelationships() => _subgroup.resolve();
+  Iterable<Relationship> getRelationships() => [_subgroup];
 
   @override
   int compareTo(Prototype other) => order.compareTo(other.order);
@@ -91,12 +91,8 @@ abstract class Craftable extends PrototypeWithIcon {
   Craftable.fromJsonObject(super.database, super.json) : super.fromJsonObject();
 
   @override
-  void resolveRelationships() {
-    super.resolveRelationships();
-
-    _consumedBy.resolve();
-    _producedBy.resolve();
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_consumedBy, _producedBy]);
 }
 
 enum EffectType {

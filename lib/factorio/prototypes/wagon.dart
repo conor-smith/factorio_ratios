@@ -9,7 +9,7 @@ class CargoWagon extends Entity {
   bool get qualityAffectsInventorySize =>
       _json.qualityAffectsInventorySize ?? false;
 
-  CargoWagon.fromJsonObject(CargoWagonJson super.json)
+  CargoWagon.fromJsonObject(super.database, CargoWagonJson super.json)
     : _json = json,
       super.fromJsonObject();
 }
@@ -22,7 +22,7 @@ class FluidWagon extends Entity {
   double get capacity => _json.capacity;
   bool get qualityAffectsCapacity => _json.qualityAffectsCapacity ?? false;
 
-  FluidWagon.fromJsonObject(FluidWagonJson super.json)
+  FluidWagon.fromJsonObject(super.database, FluidWagonJson super.json)
     : _json = json,
       super.fromJsonObject();
 }

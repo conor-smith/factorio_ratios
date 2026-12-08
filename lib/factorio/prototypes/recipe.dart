@@ -40,37 +40,63 @@ class Recipe extends PrototypeWithIcon {
   final List<SurfaceCondition>? surfaceConditions;
 
   // Late fields
-  Set<CraftingMachine> get allowedCraftingMachines => _allowedCraftingMachines;
-  Set<Surface> get allowedSurfaces => _allowedSurfaces;
+  Set<CraftingMachine> get allowedCraftingMachines =>
+      _allowedCraftingMachines.value;
 
-  Craftable? get mainProduct => _mainProduct;
+  Set<Surface> get allowedSurfaces => _allowedSurfaces.value;
 
-  Set<String> get allowedModuleCategories => _allowedModuleCategories;
+  Craftable? get mainProduct => _mainProduct.value;
 
-  bool get enabled => _enabled;
+  Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
-  late final Set<CraftingMachine> _allowedCraftingMachines;
-  late final Set<Surface> _allowedSurfaces;
+  bool get enabled => _enabled.value;
 
-  late final Craftable? _mainProduct;
+  late final ComplexRelationship<Set<CraftingMachine>>
+  _allowedCraftingMachines = ComplexRelationship(
+    _database._resolveMachineToRecipes,
+  );
 
-  late final Set<String> _allowedModuleCategories;
+  late final ComplexRelationship<Set<Surface>> _allowedSurfaces =
+      ComplexRelationship(_database._resolveRecipeToSurface);
 
-  late final bool _enabled;
+  late final SimpleRelationship<Craftable?> _mainProduct = SimpleRelationship(
+    () {
+      var mpFromJson = _database.craftables[_json.mainProduct];
 
-  Recipe.fromJsonObject(RecipeJson super.json)
+      if (mpFromJson != null) {
+        return mpFromJson;
+      } else if (results.length == 1) {
+        return results.first.item;
+      } else {
+        return null;
+      }
+    },
+  );
+
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
+
+  late final ComplexRelationship<bool> _enabled = ComplexRelationship(
+    _database._resolveRecipeEnabled,
+  );
+
+  Recipe.fromJsonObject(super.database, RecipeJson super.json)
     : _json = json,
       categories = json.categories != null
           ? Set.unmodifiable(json.categories!)
           : const {'crafting'},
       ingredients = List.unmodifiableOf(
         (json.ingredients ?? const []).map(
-          (iJson) => Ingredient.fromJsonObject(iJson),
+          (iJson) => Ingredient.fromJsonObject(database, iJson),
         ),
       ),
       results = List.unmodifiable(
         (json.results ?? const []).map(
-          (pJson) => Product.fromJsonObject(pJson),
+          (pJson) => Product.fromJsonObject(database, pJson),
         ),
       ),
       surfaceConditions = json.surfaceConditions != null
@@ -83,72 +109,22 @@ class Recipe extends PrototypeWithIcon {
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    for (var ingredient in ingredients) {
-      ingredient._buildRelationships(database);
-    }
-    for (var product in results) {
-      product._buildRelationships(database);
-    }
-
-    _allowedCraftingMachines = Set.unmodifiable(
-      categories.expand(
-        (category) =>
-            complexRelationships.craftingCategoriesToMachines[category] ??
-            const {},
-      ),
-    );
-    // TODO - optimise?
-    _allowedSurfaces = surfaceConditions == null
-        ? Set.unmodifiable(database.surfaces.values)
-        : Set.unmodifiable(
-            database.surfaces.values.where(
-              (surface) => surfaceConditions!.every((condition) {
-                var surfaceProperty =
-                    surface.surfaceProperties[condition.property];
-
-                return surfaceProperty != null &&
-                    surfaceProperty >= condition.min &&
-                    surfaceProperty <= condition.max;
-              }),
-            ),
-          );
-
-    if (_json.mainProduct?.isNotEmpty ?? false) {
-      _mainProduct = database.craftables[_json.mainProduct]!;
-    } else if (results.length == 1) {
-      _mainProduct = results[0].item;
-    } else {
-      _mainProduct = null;
-    }
-
-    _allowedModuleCategories = _json.allowedModuleCategories != null
-        ? Set.unmodifiable(_json.allowedModuleCategories!)
-        : complexRelationships.allModuleCategories;
-
-    // True if _json.enabled is null or true
-    if (_json.enabled != false) {
-      _enabled = true;
-    } else {
-      // TODO - Optimise this maybe
-      _enabled = database.technologies.values.any(
-        (technology) =>
-            technology.enabled &&
-            technology.effects.whereType<UnlockRecipeModifier>().any(
-              (unlockRecipeModifier) =>
-                  unlockRecipeModifier._json.recipe == name,
-            ),
-      );
-    }
-  }
+  Iterable<Relationship> getRelationships() => super
+      .getRelationships()
+      .followedBy(
+        ingredients.expand((ingredient) => ingredient.getRelationships()),
+      )
+      .followedBy(results.expand((product) => product.getRelationships()))
+      .followedBy([
+        _allowedCraftingMachines,
+        _allowedSurfaces,
+        _mainProduct,
+        _allowedModuleCategories,
+        _enabled,
+      ]);
 }
 
-abstract class Ingredient {
+abstract class Ingredient implements HasRelationships {
   IngredientJson get _json;
   Craftable get item;
   ProductType get type;
@@ -160,15 +136,21 @@ abstract class Ingredient {
 
   Ingredient();
 
-  factory Ingredient.fromJsonObject(IngredientJson json) => switch (json.type) {
-    'item' => ItemIngredient.fromJsonObject(json as ItemIngredientJson),
-    _ => FluidIngredient.fromJsonObject(json as FluidIngredientJson),
-  };
-
-  void _buildRelationships(Database database);
+  factory Ingredient.fromJsonObject(Database database, IngredientJson json) =>
+      switch (json.type) {
+        'item' => ItemIngredient.fromJsonObject(
+          database,
+          json as ItemIngredientJson,
+        ),
+        _ => FluidIngredient.fromJsonObject(
+          database,
+          json as FluidIngredientJson,
+        ),
+      };
 }
 
 class ItemIngredient extends Ingredient {
+  final Database _database;
   @override
   final ItemIngredientJson _json;
   @override
@@ -180,28 +162,34 @@ class ItemIngredient extends Ingredient {
 
   // Late fields
   @override
-  Item get item => _item;
+  Item get item => _item.value;
 
-  Quality? get qualityMin => _qualityMin;
-  Quality? get qualityMax => _qualityMax;
+  Quality? get qualityMin => _qualityMin.value;
+  Quality? get qualityMax => _qualityMax.value;
 
-  late final Item _item;
+  late final SimpleRelationship<Item> _item = SimpleRelationship(
+    () => _database.items[_json.name]!,
+  );
 
-  late final Quality? _qualityMin;
-  late final Quality? _qualityMax;
+  late final SimpleRelationship<Quality?> _qualityMin = SimpleRelationship(
+    () => _database.qualities[_json.qualityMin],
+  );
+  late final SimpleRelationship<Quality?> _qualityMax = SimpleRelationship(
+    () => _database.qualities[_json.qualityMax],
+  );
 
-  ItemIngredient.fromJsonObject(this._json);
+  ItemIngredient.fromJsonObject(this._database, this._json);
 
   @override
-  void _buildRelationships(Database database) {
-    _item = database.items[_json.name]!;
-
-    _qualityMin = database.qualities[_json.qualityMin];
-    _qualityMax = database.qualities[_json.qualityMax];
-  }
+  Iterable<Relationship> getRelationships() => [
+    _item,
+    _qualityMin,
+    _qualityMax,
+  ];
 }
 
 class FluidIngredient extends Ingredient {
+  final Database _database;
   @override
   final FluidIngredientJson _json;
   @override
@@ -215,15 +203,16 @@ class FluidIngredient extends Ingredient {
 
   // Late fields
   @override
-  Fluid get item => _item;
+  Fluid get item => _item.value;
 
-  late final Fluid _item;
+  late final SimpleRelationship<Fluid> _item = SimpleRelationship(
+    () => _database.fluids[_json.name]!,
+  );
 
-  FluidIngredient.fromJsonObject(this._json);
+  FluidIngredient.fromJsonObject(this._database, this._json);
 
   @override
-  void _buildRelationships(Database database) =>
-      _item = database.fluids[_json.name]!;
+  Iterable<Relationship> getRelationships() => [_item];
 }
 
 abstract class Product implements HasRelationships {
@@ -250,15 +239,15 @@ abstract class Product implements HasRelationships {
 
   Product();
 
-  factory Product.fromJsonObject(ProductJson json) => switch (json.type) {
-    'item' => ItemProduct.fromJsonObject(json as ItemProductJson),
-    _ => FluidProduct.fromJsonObject(json as FluidProductJson),
-  };
-
-  void _buildRelationships(Database database);
+  factory Product.fromJsonObject(Database database, ProductJson json) =>
+      switch (json.type) {
+        'item' => ItemProduct.fromJsonObject(database, json as ItemProductJson),
+        _ => FluidProduct.fromJsonObject(database, json as FluidProductJson),
+      };
 }
 
 class ItemProduct extends Product {
+  final Database _database;
   @override
   final ItemProductJson _json;
   @override
@@ -274,28 +263,48 @@ class ItemProduct extends Product {
   int get qualityChange => _json.qualityChange ?? 0;
   bool get affectedByQuality => _json.affectedByQuality ?? true;
 
+  // Calculated fields
+  @override
+  final double avgAmount;
+
   // Late fields
   @override
-  Item get item => _item;
+  Item get item => _item.value;
 
-  Quality? get qualityMin => _qualityMin;
-  Quality? get qualityMax => _qualityMax;
+  Quality? get qualityMin => _qualityMin.value;
+  Quality? get qualityMax => _qualityMax.value;
 
-  late final Item _item;
+  late final SimpleRelationship<Item> _item = SimpleRelationship(
+    () => _database.items[_json.name]!,
+  );
 
-  late final Quality? _qualityMin;
-  late final Quality? _qualityMax;
+  late final SimpleRelationship<Quality?> _qualityMin = SimpleRelationship(
+    () => _database.qualities[_json.qualityMin],
+  );
+  late final SimpleRelationship<Quality?> _qualityMax = SimpleRelationship(
+    () => _database.qualities[_json.qualityMax],
+  );
+
+  ItemProduct.fromJsonObject(this._database, this._json)
+    : avgAmount = _calculateAvgAmount(
+        amount: _json.amount,
+        amountMin: _json.amountMin,
+        amountMax: _json.amountMax,
+        extraCountFraction: _json.extraCountFraction,
+        independentProbability: _json.independentProbability,
+        sharedProbability: _json.sharedProbability,
+      );
 
   @override
-  void _buildRelationships(Database database) {
-    _item = database.items[_json.name]!;
-
-    _qualityMin = database.qualities[_json.qualityMin];
-    _qualityMax = database.qualities[_json.qualityMax];
-  }
+  Iterable<Relationship> getRelationships() => [
+    _item,
+    _qualityMin,
+    _qualityMax,
+  ];
 }
 
 class FluidProduct extends Product {
+  final Database _database;
   @override
   final FluidProductJson _json;
   @override
@@ -304,17 +313,29 @@ class FluidProduct extends Product {
   // Delegated fields
   double get temperature => _json.temperature ?? item.defaultTemperature;
 
+  // Calculated fields
+  @override
+  final double avgAmount;
+
   // Late fields
   @override
-  Fluid get item => _item;
+  Fluid get item => _item.value;
 
-  late final Fluid _item;
+  late final SimpleRelationship<Fluid> _item = SimpleRelationship(
+    () => _database.fluids[_json.name]!,
+  );
 
-  FluidProduct.fromJsonObject(this._json);
+  FluidProduct.fromJsonObject(this._database, this._json)
+    : avgAmount = _calculateAvgAmount(
+        amount: _json.amount,
+        amountMin: _json.amountMin,
+        amountMax: _json.amountMax,
+        independentProbability: _json.independentProbability,
+        sharedProbability: _json.sharedProbability,
+      );
 
   @override
-  void _buildRelationships(Database database) =>
-      _item = database.fluids[_json.name]!;
+  Iterable<Relationship> getRelationships() => [_item];
 }
 
 class SurfaceCondition {
@@ -329,3 +350,23 @@ class SurfaceCondition {
 }
 
 enum ProductType { item, fluid }
+
+double _calculateAvgAmount({
+  required double? amount,
+  required double? amountMin,
+  required double? amountMax,
+  double? extraCountFraction,
+  required double? independentProbability,
+  required SharedProbabilityDefinition? sharedProbability,
+}) {
+  // TODO - Figure out how amountMin and amountMax affect the output
+  amount ??= 0;
+  independentProbability ??= 1;
+  sharedProbability ??= const SharedProbabilityDefinition(0, 1);
+  extraCountFraction ??= 0;
+
+  return amount *
+          independentProbability *
+          (sharedProbability.max - sharedProbability.min) +
+      extraCountFraction;
+}

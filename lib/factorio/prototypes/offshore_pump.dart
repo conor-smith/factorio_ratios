@@ -11,23 +11,19 @@ class OffshorePump extends Entity implements PoweredEntity {
   final FluidBox fluidBox;
   @override
   final EnergySource energySource;
+  @override
   final double energyUsage;
 
-  OffshorePump.fromJsonObject(OffshorePumpJson super.json)
+  OffshorePump.fromJsonObject(super.database, OffshorePumpJson super.json)
     : _json = json,
-      fluidBox = FluidBox.fromJsonObject(json.fluidBox),
-      energySource = EnergySource.fromObjectJson(json.energySource),
+      fluidBox = FluidBox.fromJsonObject(database, json.fluidBox),
+      energySource = EnergySource.fromObjectJson(database, json.energySource),
       energyUsage = _convertStringToEnergy(json.energyUsage),
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    fluidBox._buildRelationships(database);
-    energySource._buildRelationships(database, complexRelationships);
-  }
+  Iterable<Relationship> getRelationships() => super
+      .getRelationships()
+      .followedBy(energySource.getRelationships())
+      .followedBy(fluidBox.getRelationships());
 }

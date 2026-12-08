@@ -61,26 +61,27 @@ class Quality extends PrototypeWithIcon {
   int get labModuleSlotsBonus => _json.labModuleSlotsBonus ?? level;
 
   // Late fields
-  Quality? get next => _next;
-  Quality? get previous => _previous;
+  Quality? get next => _next.value;
+  Quality? get previous => _previous.value;
 
-  late final Quality? _next;
-  late final Quality? _previous;
+  late final SimpleRelationship<Quality?> _next = SimpleRelationship(() {
+    var nextQuality = _database.qualities[_json.next];
 
-  Quality.fromJsonObject(QualityJson super.json)
+    if (nextQuality != null) {
+      nextQuality._previous.value = this;
+    }
+
+    return nextQuality;
+  });
+  late final ComplexRelationship<Quality?> _previous = ComplexRelationship(
+    () => _next.resolve(),
+  );
+
+  Quality.fromJsonObject(super.database, QualityJson super.json)
     : _json = json,
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    _next = database.qualities[_json.next];
-    _previous = database.qualities.values
-        .where((quality) => quality._json.next == name)
-        .firstOrNull;
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_next, _previous]);
 }

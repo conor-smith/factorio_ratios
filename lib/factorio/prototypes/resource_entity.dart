@@ -8,22 +8,21 @@ class ResourceEntity extends Entity {
   String get category => _json.category ?? 'basic-solid';
 
   // Late fields
-  Set<MiningDrill> get miners => _miners;
+  Set<MiningDrill> get miners => _miners.value;
 
-  late final Set<MiningDrill> _miners;
+  late final SimpleRelationship<Set<MiningDrill>> _miners = SimpleRelationship(
+    () => Set.unmodifiable(
+      _database.miningDrills.values.where(
+        (drill) => drill.resourceCategories.contains(category),
+      ),
+    ),
+  );
 
-  ResourceEntity.fromJsonObject(ResourceEntityJson super.json)
+  ResourceEntity.fromJsonObject(super.database, ResourceEntityJson super.json)
     : _json = json,
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    _miners =
-        complexRelationships.resourceCategoriesToDrills[category] ?? const {};
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_miners]);
 }

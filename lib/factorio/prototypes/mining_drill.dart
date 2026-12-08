@@ -15,6 +15,7 @@ class MiningDrill extends Entity implements PoweredEntity {
       _json.qualityAffectsModuleSlots ?? false;
 
   // Calculated fields
+  @override
   final double energyUsage;
   @override
   final EnergySource energySource;
@@ -29,24 +30,36 @@ class MiningDrill extends Entity implements PoweredEntity {
 
   // Late fields
 
-  Set<String> get allowedModuleCategories => _allowedModuleCategories;
+  Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
-  Set<ResourceEntity> get allowedResources => _allowedResources;
+  Set<ResourceEntity> get allowedResources => _allowedResources.value;
 
-  late final Set<String> _allowedModuleCategories;
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
 
-  late final Set<ResourceEntity> _allowedResources;
+  late final SimpleRelationship<Set<ResourceEntity>> _allowedResources =
+      SimpleRelationship(
+        () => Set.unmodifiable(
+          _database.resources.values.where(
+            (resource) => resourceCategories.contains(resource.category),
+          ),
+        ),
+      );
 
-  MiningDrill.fromJsonObject(MiningDrillJson super.json)
+  MiningDrill.fromJsonObject(super.database, MiningDrillJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
-      energySource = EnergySource.fromObjectJson(json.energySource),
+      energySource = EnergySource.fromObjectJson(database, json.energySource),
       resourceCategories = Set.unmodifiable(json.resourceCategories),
       outputFluidBox = json.outputFluidBox != null
-          ? FluidBox.fromJsonObject(json.outputFluidBox!)
+          ? FluidBox.fromJsonObject(database, json.outputFluidBox!)
           : null,
       inputFluidBox = json.inputFluidBox != null
-          ? FluidBox.fromJsonObject(json.inputFluidBox!)
+          ? FluidBox.fromJsonObject(database, json.inputFluidBox!)
           : null,
       effectReceiver = json.effectReceiver != null
           ? EffectReceiver.fromJsonObject(json.effectReceiver!)
@@ -59,27 +72,12 @@ class MiningDrill extends Entity implements PoweredEntity {
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    energySource._buildRelationships(database, complexRelationships);
-
-    outputFluidBox?._buildRelationships(database);
-    inputFluidBox?._buildRelationships(database);
-
-    _allowedModuleCategories = _json.allowedModuleCategories != null
-        ? Set.unmodifiable(_json.allowedModuleCategories!)
-        : complexRelationships.allModuleCategories;
-
-    _allowedResources = Set.unmodifiable(
-      resourceCategories.expand(
-        (category) =>
-            complexRelationships.resourceCategoriesToResources[category] ??
-            const {},
-      ),
-    );
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...inputFluidBox?.getRelationships() ?? const [],
+        ...outputFluidBox?.getRelationships() ?? const [],
+        ...energySource.getRelationships(),
+        _allowedModuleCategories,
+        _allowedResources,
+      ]);
 }

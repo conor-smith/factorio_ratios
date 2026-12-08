@@ -21,9 +21,6 @@ class ItemGroup extends PrototypeWithIcon {
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.itemGroup);
 
   @override
-  void resolveRelationships() {
-    super.resolveRelationships();
-
-    _subgroups.resolve();
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_subgroups]);
 }

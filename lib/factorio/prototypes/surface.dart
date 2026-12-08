@@ -9,35 +9,16 @@ class Surface extends PrototypeWithIcon {
       _json.surfaceProperties ?? const {};
 
   // Late fields
-  Set<Recipe> get allowedRecipes => _allowedRecipes;
+  Set<Recipe> get allowedRecipes => _allowedRecipes.value;
 
-  late final Set<Recipe> _allowedRecipes;
+  late final ComplexRelationship<Set<Recipe>> _allowedRecipes =
+      ComplexRelationship(_database._resolveRecipeToSurface);
 
-  Surface.fromJsonObject(SurfaceJson super.json)
+  Surface.fromJsonObject(super.database, SurfaceJson super.json)
     : _json = json,
       super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    _allowedRecipes = surfaceProperties.isEmpty
-        ? Set.unmodifiable(database.recipes.values)
-        : Set.unmodifiable(
-            database.recipes.values.where(
-              (recipe) =>
-                  recipe.surfaceConditions == null ||
-                  recipe.surfaceConditions!.every((condition) {
-                    var property = surfaceProperties[condition.property];
-
-                    return property != null &&
-                        property >= condition.min &&
-                        property <= condition.max;
-                  }),
-            ),
-          );
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_allowedRecipes]);
 }

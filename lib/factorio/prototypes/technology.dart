@@ -10,29 +10,22 @@ class Technology extends PrototypeWithIcon {
   // Calculated fields
   final List<Modifier> effects;
 
-  Technology.fromJsonObject(TechnologyJson super.json)
+  Technology.fromJsonObject(super.database, TechnologyJson super.json)
     : _json = json,
       effects = List.unmodifiableOf(
         (json.effects ?? const []).map(
-          (mJson) => Modifier.fromJsonObject(mJson),
+          (mJson) => Modifier.fromJsonObject(database, mJson),
         ),
       ),
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.technology);
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    for (var effect in effects) {
-      effect._buildRelationships(database);
-    }
-  }
+  Iterable<Relationship> getRelationships() => super
+      .getRelationships()
+      .followedBy(effects.expand((modifier) => modifier.getRelationships()));
 }
 
-abstract class Modifier {
+abstract class Modifier implements HasRelationships {
   ModifierJson get _json;
 
   // Delegated fields
@@ -40,14 +33,17 @@ abstract class Modifier {
 
   const Modifier();
 
-  factory Modifier.fromJsonObject(ModifierJson json) => switch (json.type) {
-    'unlock-recipe' => UnlockRecipeModifier.fromJsonObject(
-      json as UnlockRecipeModifierJson,
-    ),
-    _ => _ModifierImpl.fromJsonObject(json),
-  };
+  factory Modifier.fromJsonObject(Database database, ModifierJson json) =>
+      switch (json.type) {
+        'unlock-recipe' => UnlockRecipeModifier.fromJsonObject(
+          database,
+          json as UnlockRecipeModifierJson,
+        ),
+        _ => _ModifierImpl.fromJsonObject(json),
+      };
 
-  void _buildRelationships(Database database) {}
+  @override
+  Iterable<Relationship> getRelationships() => const [];
 }
 
 class _ModifierImpl extends Modifier {
@@ -58,17 +54,19 @@ class _ModifierImpl extends Modifier {
 }
 
 class UnlockRecipeModifier extends Modifier {
+  final Database _database;
   @override
   final UnlockRecipeModifierJson _json;
 
   // Late fields
-  Recipe get recipe => _recipe;
+  Recipe get recipe => _recipe.value;
 
-  late final Recipe _recipe;
+  late final SimpleRelationship<Recipe> _recipe = SimpleRelationship(
+    () => _database.recipes[_json.recipe]!,
+  );
 
-  UnlockRecipeModifier.fromJsonObject(this._json);
+  UnlockRecipeModifier.fromJsonObject(this._database, this._json);
 
   @override
-  void _buildRelationships(Database database) =>
-      _recipe = database.recipes[_json.recipe]!;
+  Iterable<Relationship> getRelationships() => [_recipe];
 }

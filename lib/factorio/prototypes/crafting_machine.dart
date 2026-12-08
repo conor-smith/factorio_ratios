@@ -31,6 +31,8 @@ class CraftingMachine extends Entity implements PoweredEntity {
   // Late fields
   Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
+  Set<Recipe> get allowedRecipes => _allowedRecipes.value;
+
   Map<Quality, double> get craftingSpeedQualityMultiplier =>
       _craftingSpeedQualityMultiplier.value;
   Map<Quality, int> get moduleSlotsQualityBonus =>
@@ -44,6 +46,9 @@ class CraftingMachine extends Entity implements PoweredEntity {
             ? Set.unmodifiable(_json.allowedModuleCategories!)
             : _database.allModuleCategories,
       );
+
+  late final ComplexRelationship<Set<Recipe>> _allowedRecipes =
+      ComplexRelationship(_database._resolveMachineToRecipes);
 
   late final SimpleRelationship<Map<Quality, double>>
   _craftingSpeedQualityMultiplier = SimpleRelationship(
@@ -79,22 +84,16 @@ class CraftingMachine extends Entity implements PoweredEntity {
       super.fromJsonObject();
 
   @override
-  void resolveRelationships() {
-    super.resolveRelationships();
-
-    for (HasRelationships rlItem in [energySource, ...fluidBoxes]) {
-      rlItem.resolveRelationships();
-    }
-
-    for (var relationship in [
-      _allowedModuleCategories,
-      _craftingSpeedQualityMultiplier,
-      _moduleSlotsQualityBonus,
-      _energyUsageQualityMultiplier,
-    ]) {
-      relationship.resolve();
-    }
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...energySource.getRelationships(),
+        ...fluidBoxes.expand((box) => box.getRelationships()),
+        _allowedModuleCategories,
+        _allowedRecipes,
+        _craftingSpeedQualityMultiplier,
+        _moduleSlotsQualityBonus,
+        _energyUsageQualityMultiplier,
+      ]);
 
   Map<Quality, T> _convertStringToQualityMap<T>(Map<String, T>? stringMap) =>
       stringMap != null
@@ -140,7 +139,7 @@ abstract class EnergySource implements HasRelationships {
   };
 
   @override
-  void resolveRelationships() {}
+  Iterable<Relationship> getRelationships() => const [];
 }
 
 class ElectricEnergySource extends EnergySource {
@@ -188,9 +187,7 @@ class BurnerEnergySource extends EnergySource {
           : const {'chemical'};
 
   @override
-  void resolveRelationships() {
-    _acceptedFuels.resolve();
-  }
+  Iterable<Relationship> getRelationships() => [_acceptedFuels];
 }
 
 class HeatEnergySource extends EnergySource {
@@ -255,12 +252,9 @@ class FluidEnergySource extends EnergySource {
           : null;
 
   @override
-  void resolveRelationships() {
-    _acceptedFuels.resolve();
-
-    fluidBox.resolveRelationships();
-    spentFluid?.resolveRelationships();
-  }
+  Iterable<Relationship> getRelationships() => fluidBox
+      .getRelationships()
+      .followedBy(spentFluid?.getRelationships() ?? const []);
 }
 
 class VoidEnergySource extends EnergySource {

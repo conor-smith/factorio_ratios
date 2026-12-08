@@ -33,17 +33,12 @@ abstract class Entity extends PrototypeWithIcon {
       super.fromJsonObject();
 
   @override
-  void resolveRelationships() {
-    super.resolveRelationships();
-
-    minable?.resolveRelationships();
-
-    for (var rlItem in placeableBy) {
-      rlItem.resolveRelationships();
-    }
-
-    _nextUpgrade.resolve();
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...minable?.getRelationships() ?? const [],
+        ...placeableBy.expand((toPlace) => toPlace.getRelationships()),
+        _nextUpgrade,
+      ]);
 }
 
 abstract class PoweredEntity implements Entity {
@@ -73,11 +68,14 @@ class MinableProperties implements HasRelationships {
   MinableProperties.fromJsonObject(this._database, this._json)
     : results = _json.results != null
           ? List.unmodifiableOf(
-              _json.results!.map((pJson) => Product.fromJsonObject(pJson)),
+              _json.results!.map(
+                (pJson) => Product.fromJsonObject(_database, pJson),
+              ),
             )
           : _json.result != null
           ? List.unmodifiableOf([
               ItemProduct.fromJsonObject(
+                _database,
                 ItemProductJson(
                   name: _json.result!,
                   amount: _json.count?.toDouble() ?? 1,
@@ -87,13 +85,10 @@ class MinableProperties implements HasRelationships {
           : const [];
 
   @override
-  void resolveRelationships() {
-    _requiredFluid.resolve();
-
-    for (var product in results) {
-      product.resolveRelationships();
-    }
-  }
+  Iterable<Relationship> getRelationships() => [
+    ...results.expand((product) => product.getRelationships()),
+    _requiredFluid,
+  ];
 }
 
 class ItemToPlace implements HasRelationships {
@@ -113,5 +108,5 @@ class ItemToPlace implements HasRelationships {
   ItemToPlace.fromJsonObject(this._database, this._json);
 
   @override
-  void resolveRelationships() => _item.resolve();
+  Iterable<Relationship> getRelationships() => [_item];
 }

@@ -2,6 +2,14 @@ part of 'prototypes.dart';
 
 typedef UtilityConstants = UtilityConstantsJson;
 
+extension AddToSubset<K, V> on Map<K, Set<V>> {
+  void addToOrCreateSubset(K key, V item) =>
+      update(key, (itemSet) => itemSet..add(item), ifAbsent: () => {item});
+
+  void makeSubsetsImmutable() =>
+      updateAll((_, itemSet) => Set.unmodifiable(itemSet));
+}
+
 class Database {
   final DataDump dataDump;
 
@@ -53,14 +61,14 @@ class Database {
 
     for (var fuelItem in fuelItems) {
       for (var cat in fuelItem.fuelCategories) {
-        _addToOrCreateSubset(fuelCategoryToItems, cat, fuelItem);
+        fuelCategoryToItems.addToOrCreateSubset(cat, fuelItem);
       }
     }
 
     for (var burnerEntity in burnerEntities) {
       for (var cat
           in (burnerEntity.energySource as BurnerEnergySource).fuelCategories) {
-        _addToOrCreateSubset(fuelCategoryToMachines, cat, burnerEntity);
+        fuelCategoryToMachines.addToOrCreateSubset(cat, burnerEntity);
       }
     }
 
@@ -92,16 +100,16 @@ class Database {
 
     for (var recipe in recipes.values) {
       for (var ingredient in recipe.ingredients) {
-        _addToOrCreateSubset(itemsToConsumedBy, ingredient.item, recipe);
+        itemsToConsumedBy.addToOrCreateSubset(ingredient.item, recipe);
       }
 
       for (var product in recipe.results) {
-        _addToOrCreateSubset(itemsToProducedBy, product.item, recipe);
+        itemsToProducedBy.addToOrCreateSubset(product.item, recipe);
       }
     }
 
-    _makeSubsetsImmutable(itemsToConsumedBy);
-    _makeSubsetsImmutable(itemsToProducedBy);
+    itemsToConsumedBy.makeSubsetsImmutable();
+    itemsToProducedBy.makeSubsetsImmutable();
 
     for (var craftable in craftables.values) {
       craftable._consumedBy.value = itemsToConsumedBy[craftable] ?? const {};
@@ -116,7 +124,7 @@ class Database {
     for (var fluid in fluids.values.where(
       (fluid) => fluid.spentFluid != null,
     )) {
-      _addToOrCreateSubset(producedBySpending, fluid.spentFluid!.fluid, fluid);
+      producedBySpending.addToOrCreateSubset(fluid.spentFluid!.fluid, fluid);
     }
 
     for (var poweredEntity in entities.values.whereType<PoweredEntity>()) {
@@ -124,16 +132,15 @@ class Database {
 
       if (energySource is FluidEnergySource &&
           energySource.spentFluid != null) {
-        _addToOrCreateSubset(
-          producedInEntityBySpending,
+        producedInEntityBySpending.addToOrCreateSubset(
           energySource.spentFluid!.fluid,
           poweredEntity,
         );
       }
     }
 
-    _makeSubsetsImmutable(producedBySpending);
-    _makeSubsetsImmutable(producedInEntityBySpending);
+    producedBySpending.makeSubsetsImmutable();
+    producedInEntityBySpending.makeSubsetsImmutable();
 
     for (var fluid in fluids.values) {
       fluid._producedBySpending.value = producedBySpending[fluid] ?? const {};
@@ -148,16 +155,16 @@ class Database {
 
     for (var item in items.values) {
       if (item.burntResult != null) {
-        _addToOrCreateSubset(itemToProducedByBurning, item.burntResult!, item);
+        itemToProducedByBurning.addToOrCreateSubset(item.burntResult!, item);
       }
 
       if (item.spoilResult != null) {
-        _addToOrCreateSubset(itemToProducedBySpoiling, item.spoilResult!, item);
+        itemToProducedBySpoiling.addToOrCreateSubset(item.spoilResult!, item);
       }
     }
 
-    _makeSubsetsImmutable(itemToProducedByBurning);
-    _makeSubsetsImmutable(itemToProducedBySpoiling);
+    itemToProducedByBurning.makeSubsetsImmutable();
+    itemToProducedBySpoiling.makeSubsetsImmutable();
 
     for (var item in items.values) {
       item._producedByBurning.value = itemToProducedByBurning[item] ?? const {};
@@ -177,6 +184,93 @@ class Database {
         circularRecipes,
         item,
       );
+    }
+  }
+
+  void _resolveMachineToRecipes() {
+    Map<String, Set<Recipe>> craftingCatToRecipes = {};
+    Map<String, Set<CraftingMachine>> craftingCatToMachines = {};
+
+    for (var recipe in recipes.values) {
+      for (var category in recipe.categories) {
+        craftingCatToRecipes.addToOrCreateSubset(category, recipe);
+      }
+    }
+
+    for (var machine in craftingMachines.values) {
+      for (var category in machine.craftingCategories) {
+        craftingCatToMachines.addToOrCreateSubset(category, machine);
+      }
+    }
+
+    for (var recipe in recipes.values) {
+      recipe._allowedCraftingMachines.value = Set.unmodifiable(
+        recipe.categories.expand(
+          (cat) => craftingCatToMachines[cat] ?? const [],
+        ),
+      );
+    }
+
+    for (var machine in craftingMachines.values) {
+      machine._allowedRecipes.value = Set.unmodifiable(
+        machine.craftingCategories.expand(
+          (cat) => craftingCatToRecipes[cat] ?? const [],
+        ),
+      );
+    }
+  }
+
+  void _resolveRecipeEnabled() {
+    var recipesEnabledByTech = technologies.values
+        .where((tech) => tech.enabled)
+        .expand((tech) => tech.effects)
+        .whereType<UnlockRecipeModifier>()
+        .map((modifier) => modifier.recipe)
+        .toSet();
+
+    for (var recipe in recipes.values) {
+      recipe._enabled.value =
+          recipe._json.enabled != false ||
+          recipesEnabledByTech.contains(recipe);
+    }
+  }
+
+  void _resolveRecipeToSurface() {
+    Map<Surface, Set<Recipe>> surfaceToRecipeMap = {};
+
+    var setOfAllSurfaces = Set.unmodifiable(surfaces.values);
+
+    for (var recipe in recipes.values) {
+      var surfaceConditions = recipe.surfaceConditions;
+
+      late Set<Surface> validSurfaces;
+      if (surfaceConditions == null) {
+        validSurfaces = setOfAllSurfaces;
+      } else {
+        validSurfaces = Set.unmodifiable(
+          surfaces.values.where(
+            (surface) => surfaceConditions.every((condition) {
+              var property = surface.surfaceProperties[condition.property];
+
+              return property != null &&
+                  property <= condition.max &&
+                  property >= condition.min;
+            }),
+          ),
+        );
+      }
+
+      recipe._allowedSurfaces.value = validSurfaces;
+
+      for (var surface in validSurfaces) {
+        surfaceToRecipeMap.addToOrCreateSubset(surface, recipe);
+      }
+    }
+
+    surfaceToRecipeMap.makeSubsetsImmutable();
+
+    for (var surface in surfaces.values) {
+      surface._allowedRecipes.value = surfaceToRecipeMap[surface] ?? const {};
     }
   }
 
@@ -363,12 +457,6 @@ class Database {
   bool _isCatalyst(Recipe recipe, Item item) =>
       recipe.ingredients.any((ingredient) => ingredient.item == item) &&
       recipe.results.any((product) => product.item == item);
-
-  void _addToOrCreateSubset<K, T>(Map<K, Set<T>> map, K key, T toAdd) => map
-      .update(key, (itemSet) => itemSet..add(toAdd), ifAbsent: () => {toAdd});
-
-  void _makeSubsetsImmutable<K, T>(Map<K, Set<T>> map) =>
-      map.updateAll((_, subset) => Set.unmodifiable(subset));
 }
 
 abstract class Relationship<T> {
@@ -422,5 +510,5 @@ class SimpleRelationship<T> extends Relationship<T> {
 }
 
 abstract class HasRelationships {
-  void resolveRelationships();
+  Iterable<Relationship> getRelationships();
 }

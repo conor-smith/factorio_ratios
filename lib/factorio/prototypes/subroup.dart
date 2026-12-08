@@ -5,19 +5,16 @@ class ItemSubgroup extends Prototype {
   final ItemSubgroupJson _json;
 
   // Late fields
-  ItemGroup get group => _group;
+  ItemGroup get group => _group.value;
 
-  late final ItemGroup _group;
+  late final SimpleRelationship<ItemGroup> _group = SimpleRelationship(
+    () => _database.groups[_json.group]!,
+  );
 
-  ItemSubgroup.fromJsonObject(this._json);
+  ItemSubgroup.fromJsonObject(super.database, this._json)
+    : super.fromJsonObject();
 
   @override
-  void _buildRelationships(
-    Database database,
-    _ComplexRelationships complexRelationships,
-  ) {
-    super._buildRelationships(database, complexRelationships);
-
-    _group = database.groups[_json.group]!;
-  }
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_group]);
 }

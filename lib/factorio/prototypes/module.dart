@@ -24,7 +24,7 @@ class Module extends Item {
   // Calculated fields
   final Effect effect;
 
-  Module.fromJsonObject(ModuleJson super.json)
+  Module.fromJsonObject(super.database, ModuleJson super.json)
     : _json = json,
       effect = Effect.fromJsonObject(json.effect),
       super._fromJsonObject();
