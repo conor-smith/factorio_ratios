@@ -15,17 +15,23 @@ void main() {
     ),
   );
 
-  test(
-    'Test prototype database successfully builds all items and relationships',
-    () async {
-      File jsonFile = File('test_resources/data-raw-dump.json');
-      String jsonString = await jsonFile.readAsString();
-      Map rawJson = jsonDecode(jsonString);
+  test('Test prototype database successfully builds all items and relationships', () async {
+    File jsonFile = File('test_resources/data-raw-dump.json');
+    String jsonString = await jsonFile.readAsString();
+    Map rawJson = jsonDecode(jsonString);
 
-      var dataDump = DataDump.fromJson(rawJson);
-      var database = Database(dataDump);
+    var dataDump = DataDump.fromJson(rawJson);
+    var database = Database(dataDump);
 
-      expect(database, anything);
-    },
-  );
+    for (var prototype in database.allPrototypes) {
+      for (var relationship in prototype.getRelationships()) {
+        expect(
+          relationship.resolved,
+          isTrue,
+          reason:
+              'Prototype $prototype of type ${prototype.type} has an unsolved relationship',
+        );
+      }
+    }
+  });
 }

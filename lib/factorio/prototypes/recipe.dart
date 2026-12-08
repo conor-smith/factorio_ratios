@@ -109,13 +109,10 @@ class Recipe extends PrototypeWithIcon {
       super.fromJsonObject();
 
   @override
-  Iterable<Relationship> getRelationships() => super
-      .getRelationships()
-      .followedBy(
-        ingredients.expand((ingredient) => ingredient.getRelationships()),
-      )
-      .followedBy(results.expand((product) => product.getRelationships()))
-      .followedBy([
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...ingredients.expand((ingredient) => ingredient.getRelationships()),
+        ...results.expand((product) => product.getRelationships()),
         _allowedCraftingMachines,
         _allowedSurfaces,
         _mainProduct,

@@ -22,8 +22,9 @@ class OffshorePump extends Entity implements PoweredEntity {
       super.fromJsonObject();
 
   @override
-  Iterable<Relationship> getRelationships() => super
-      .getRelationships()
-      .followedBy(energySource.getRelationships())
-      .followedBy(fluidBox.getRelationships());
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...energySource.getRelationships(),
+        ...fluidBox.getRelationships(),
+      ]);
 }

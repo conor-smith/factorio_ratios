@@ -35,8 +35,9 @@ class Database {
   late final Map<String, Craftable> craftables;
 
   late final Quality defaultQuality;
-
   late final Set<String> allModuleCategories;
+
+  late final List<Prototype> allPrototypes;
 
   UtilityConstants get utilityConstants => dataDump.utilityConstants;
 
@@ -114,30 +115,34 @@ class Database {
     );
     craftables = Map.unmodifiableOf(Map.of(items)..addAll(fluids));
 
+    defaultQuality = qualities['normal']!;
     allModuleCategories = Set.unmodifiable(
       modules.values.map((module) => module.category),
     );
 
-    for (var relationship
-        in beacons.values
-            .cast<Prototype>()
-            .followedBy(craftingMachines.values)
-            .followedBy(fluids.values)
-            .followedBy(groups.values)
-            .followedBy(items.values)
-            .followedBy(miningDrills.values)
-            .followedBy(offshorePumps.values)
-            .followedBy(pumps.values)
-            .followedBy(qualities.values)
-            .followedBy(recipes.values)
-            .followedBy(resources.values)
-            .followedBy(subgroups.values)
-            .followedBy(surfaces.values)
-            .followedBy(technologies.values)
-            .followedBy(cargoWagons.values)
-            .followedBy(fluidWagons.values)
-            .expand((prototype) => prototype.getRelationships())) {
-      relationship.resolve();
+    allPrototypes = List.unmodifiableOf([
+      ...beacons.values,
+      ...craftingMachines.values,
+      ...fluids.values,
+      ...groups.values,
+      ...items.values,
+      ...miningDrills.values,
+      ...offshorePumps.values,
+      ...pumps.values,
+      ...qualities.values,
+      ...recipes.values,
+      ...resources.values,
+      ...subgroups.values,
+      ...surfaces.values,
+      ...technologies.values,
+      ...cargoWagons.values,
+      ...fluidWagons.values,
+    ]);
+
+    for (var relationShip in allPrototypes.expand(
+      (prototype) => prototype.getRelationships(),
+    )) {
+      relationShip.resolve();
     }
   }
 
@@ -380,6 +385,22 @@ class Database {
     }
   }
 
+  void _resolvePreviousQualities() {
+    for (var quality in qualities.values) {
+      var next = quality.next;
+
+      if (next != null) {
+        next._previous.value = quality;
+      }
+    }
+
+    for (var quality in qualities.values) {
+      if (!quality._previous.resolved) {
+        quality._previous.value = null;
+      }
+    }
+  }
+
   bool _traverseRecipeTreeAndReturnIsCircular(
     Map<Recipe, double> recipeWeights,
     Set<Recipe> traversedRecipes,
@@ -568,6 +589,8 @@ class Database {
 abstract class Relationship<T> {
   late final T _value;
   bool _resolved = false;
+
+  bool get resolved => _resolved;
 
   T get value {
     resolve();

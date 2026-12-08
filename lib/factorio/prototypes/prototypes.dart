@@ -60,6 +60,9 @@ abstract class Prototype implements HasRelationships, Comparable<Prototype> {
 
   @override
   int compareTo(Prototype other) => order.compareTo(other.order);
+
+  @override
+  String toString() => name;
 }
 
 abstract class PrototypeWithIcon extends Prototype {

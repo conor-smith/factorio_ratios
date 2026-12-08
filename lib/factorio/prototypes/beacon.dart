@@ -44,6 +44,13 @@ class Beacon extends Entity implements PoweredEntity {
       ),
       beaconCounter = BeaconCounter.fromJsonString(json.beaconCounter),
       super.fromJsonObject();
+
+  @override
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([
+        ...energySource.getRelationships(),
+        _allowedModuleCategories,
+      ]);
 }
 
 enum BeaconCounter {

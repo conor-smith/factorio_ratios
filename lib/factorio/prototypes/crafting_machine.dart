@@ -252,9 +252,11 @@ class FluidEnergySource extends EnergySource {
           : null;
 
   @override
-  Iterable<Relationship> getRelationships() => fluidBox
-      .getRelationships()
-      .followedBy(spentFluid?.getRelationships() ?? const []);
+  Iterable<Relationship> getRelationships() => [
+    ...fluidBox.getRelationships(),
+    ...spentFluid?.getRelationships() ?? const [],
+    _acceptedFuels,
+  ];
 }
 
 class VoidEnergySource extends EnergySource {
