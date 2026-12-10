@@ -11,12 +11,12 @@ class Surface extends PrototypeWithIcon {
   // Late fields
   Set<Recipe> get allowedRecipes => _allowedRecipes.value;
 
-  late final ComplexRelationship<Set<Recipe>> _allowedRecipes =
-      ComplexRelationship(_database._resolveRecipeToSurface);
-
   Surface.fromJsonObject(super.database, SurfaceJson super.json)
     : _json = json,
       super.fromJsonObject();
+
+  late final ComplexRelationship<Set<Recipe>> _allowedRecipes =
+      ComplexRelationship(_database._resolveRecipeToSurface);
 
   @override
   Iterable<Relationship> getRelationships() =>

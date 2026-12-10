@@ -61,11 +61,11 @@ class UnlockRecipeModifier extends Modifier {
   // Late fields
   Recipe get recipe => _recipe.value;
 
+  UnlockRecipeModifier.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Recipe> _recipe = SimpleRelationship(
     () => _database.recipes[_json.recipe]!,
   );
-
-  UnlockRecipeModifier.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [_recipe];

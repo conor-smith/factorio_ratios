@@ -34,22 +34,6 @@ class MiningDrill extends Entity implements PoweredEntity {
 
   Set<ResourceEntity> get allowedResources => _allowedResources.value;
 
-  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
-      SimpleRelationship(
-        () => _json.allowedModuleCategories != null
-            ? Set.unmodifiable(_json.allowedModuleCategories!)
-            : _database.allModuleCategories,
-      );
-
-  late final SimpleRelationship<Set<ResourceEntity>> _allowedResources =
-      SimpleRelationship(
-        () => Set.unmodifiable(
-          _database.resources.values.where(
-            (resource) => resourceCategories.contains(resource.category),
-          ),
-        ),
-      );
-
   MiningDrill.fromJsonObject(super.database, MiningDrillJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
@@ -70,6 +54,22 @@ class MiningDrill extends Entity implements PoweredEntity {
             )
           : Set.unmodifiable(EffectType.values),
       super.fromJsonObject();
+
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
+
+  late final SimpleRelationship<Set<ResourceEntity>> _allowedResources =
+      SimpleRelationship(
+        () => Set.unmodifiable(
+          _database.resources.values.where(
+            (resource) => resourceCategories.contains(resource.category),
+          ),
+        ),
+      );
 
   @override
   Iterable<Relationship> getRelationships() =>

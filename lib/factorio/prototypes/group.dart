@@ -7,6 +7,10 @@ class ItemGroup extends PrototypeWithIcon {
   // late fields
   Set<ItemSubgroup> get subgroups => _subgroups.value;
 
+  ItemGroup.fromJsonObject(super.database, ItemGroupJson super.json)
+    : _json = json,
+      super.fromJsonObject(expectedIconSize: ExpectedIconSize.itemGroup);
+
   late final SimpleRelationship<Set<ItemSubgroup>> _subgroups =
       SimpleRelationship(
         () => Set.unmodifiable(
@@ -15,10 +19,6 @@ class ItemGroup extends PrototypeWithIcon {
           ),
         ),
       );
-
-  ItemGroup.fromJsonObject(super.database, ItemGroupJson super.json)
-    : _json = json,
-      super.fromJsonObject(expectedIconSize: ExpectedIconSize.itemGroup);
 
   @override
   Iterable<Relationship> getRelationships() =>

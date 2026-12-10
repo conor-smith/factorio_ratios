@@ -19,13 +19,6 @@ class Fluid extends Craftable {
   Set<PoweredEntity> get producedInEntityBySpending =>
       _producedInEntityBySpending.value;
 
-  late final ComplexRelationship<Set<Fluid>> _producedBySpending =
-      ComplexRelationship(_database._resolveSpentFluids);
-  late final ComplexRelationship<Set<PoweredEntity>>
-  _producedInEntityBySpending = ComplexRelationship(
-    _database._resolveSpentFluids,
-  );
-
   Fluid.fromJsonObject(super.database, FluidJson super.json)
     : _json = json,
       heatCapacity = _convertStringToEnergy(json.heatCapacity ?? '1kJ'),
@@ -34,6 +27,13 @@ class Fluid extends Craftable {
           ? SpentFluidSpecification.fromJsonObject(database, json.spentFluid!)
           : null,
       super.fromJsonObject();
+
+  late final ComplexRelationship<Set<Fluid>> _producedBySpending =
+      ComplexRelationship(_database._resolveSpentFluids);
+  late final ComplexRelationship<Set<PoweredEntity>>
+  _producedInEntityBySpending = ComplexRelationship(
+    _database._resolveSpentFluids,
+  );
 
   @override
   Iterable<Relationship> getRelationships() =>
@@ -55,11 +55,11 @@ class SpentFluidSpecification implements HasRelationships {
   // Late fields
   Fluid get fluid => _fluid.value;
 
+  SpentFluidSpecification.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Fluid> _fluid = SimpleRelationship(
     () => _database.fluids[_json.name]!,
   );
-
-  SpentFluidSpecification.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [_fluid];
@@ -72,11 +72,11 @@ class FluidBox implements HasRelationships {
   // Late fields
   Fluid? get filter => _filter.value;
 
+  FluidBox.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Fluid?> _filter = SimpleRelationship(
     () => _database.fluids[_json.filter],
   );
-
-  FluidBox.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [_filter];

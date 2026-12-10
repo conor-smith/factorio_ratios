@@ -16,10 +16,6 @@ abstract class Entity extends PrototypeWithIcon {
   // Late fields
   Entity? get nextUpgrade => _nextUpgrade.value;
 
-  late final SimpleRelationship<Entity?> _nextUpgrade = SimpleRelationship(
-    () => _database.entities[_json.nextUpgrade],
-  );
-
   Entity.fromJsonObject(super.database, EntityJson super.json)
     : minable = json.minable != null
           ? MinableProperties.fromJsonObject(database, json.minable!)
@@ -31,6 +27,10 @@ abstract class Entity extends PrototypeWithIcon {
         ),
       ),
       super.fromJsonObject();
+
+  late final SimpleRelationship<Entity?> _nextUpgrade = SimpleRelationship(
+    () => _database.entities[_json.nextUpgrade],
+  );
 
   @override
   Iterable<Relationship> getRelationships() =>
@@ -61,10 +61,6 @@ class MinableProperties implements HasRelationships {
   // Late fields
   Fluid? get requiredFluid => _requiredFluid.value;
 
-  late final SimpleRelationship<Fluid?> _requiredFluid = SimpleRelationship(
-    () => _database.fluids[_json.requiredFluid],
-  );
-
   MinableProperties.fromJsonObject(this._database, this._json)
     : results = _json.results != null
           ? List.unmodifiableOf(
@@ -84,6 +80,10 @@ class MinableProperties implements HasRelationships {
             ])
           : const [];
 
+  late final SimpleRelationship<Fluid?> _requiredFluid = SimpleRelationship(
+    () => _database.fluids[_json.requiredFluid],
+  );
+
   @override
   Iterable<Relationship> getRelationships() => [
     ...results.expand((product) => product.getRelationships()),
@@ -101,11 +101,11 @@ class ItemToPlace implements HasRelationships {
   // Late fields
   Item get item => _item.value;
 
+  ItemToPlace.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Item> _item = SimpleRelationship(
     () => _database.items[_json.item]!,
   );
-
-  ItemToPlace.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [_item];

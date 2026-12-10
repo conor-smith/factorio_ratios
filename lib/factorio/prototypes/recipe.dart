@@ -51,6 +51,30 @@ class Recipe extends PrototypeWithIcon {
 
   bool get enabled => _enabled.value;
 
+  Recipe.fromJsonObject(super.database, RecipeJson super.json)
+    : _json = json,
+      categories = json.categories != null
+          ? Set.unmodifiable(json.categories!)
+          : const {'crafting'},
+      ingredients = List.unmodifiableOf(
+        (json.ingredients ?? const []).map(
+          (iJson) => Ingredient.fromJsonObject(database, iJson),
+        ),
+      ),
+      results = List.unmodifiable(
+        (json.results ?? const []).map(
+          (pJson) => Product.fromJsonObject(database, pJson),
+        ),
+      ),
+      surfaceConditions = json.surfaceConditions != null
+          ? List.unmodifiableOf(
+              json.surfaceConditions!.map(
+                (scJson) => SurfaceCondition.fromJsonObject(scJson),
+              ),
+            )
+          : null,
+      super.fromJsonObject();
+
   late final ComplexRelationship<Set<CraftingMachine>>
   _allowedCraftingMachines = ComplexRelationship(
     _database._resolveMachineToRecipes,
@@ -83,30 +107,6 @@ class Recipe extends PrototypeWithIcon {
   late final ComplexRelationship<bool> _enabled = ComplexRelationship(
     _database._resolveRecipeEnabled,
   );
-
-  Recipe.fromJsonObject(super.database, RecipeJson super.json)
-    : _json = json,
-      categories = json.categories != null
-          ? Set.unmodifiable(json.categories!)
-          : const {'crafting'},
-      ingredients = List.unmodifiableOf(
-        (json.ingredients ?? const []).map(
-          (iJson) => Ingredient.fromJsonObject(database, iJson),
-        ),
-      ),
-      results = List.unmodifiable(
-        (json.results ?? const []).map(
-          (pJson) => Product.fromJsonObject(database, pJson),
-        ),
-      ),
-      surfaceConditions = json.surfaceConditions != null
-          ? List.unmodifiableOf(
-              json.surfaceConditions!.map(
-                (scJson) => SurfaceCondition.fromJsonObject(scJson),
-              ),
-            )
-          : null,
-      super.fromJsonObject();
 
   @override
   Iterable<Relationship> getRelationships() =>
@@ -164,6 +164,8 @@ class ItemIngredient extends Ingredient {
   Quality? get qualityMin => _qualityMin.value;
   Quality? get qualityMax => _qualityMax.value;
 
+  ItemIngredient.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Item> _item = SimpleRelationship(
     () => _database.items[_json.name]!,
   );
@@ -174,8 +176,6 @@ class ItemIngredient extends Ingredient {
   late final SimpleRelationship<Quality?> _qualityMax = SimpleRelationship(
     () => _database.qualities[_json.qualityMax],
   );
-
-  ItemIngredient.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [
@@ -202,11 +202,11 @@ class FluidIngredient extends Ingredient {
   @override
   Fluid get item => _item.value;
 
+  FluidIngredient.fromJsonObject(this._database, this._json);
+
   late final SimpleRelationship<Fluid> _item = SimpleRelationship(
     () => _database.fluids[_json.name]!,
   );
-
-  FluidIngredient.fromJsonObject(this._database, this._json);
 
   @override
   Iterable<Relationship> getRelationships() => [_item];
@@ -271,6 +271,16 @@ class ItemProduct extends Product {
   Quality? get qualityMin => _qualityMin.value;
   Quality? get qualityMax => _qualityMax.value;
 
+  ItemProduct.fromJsonObject(this._database, this._json)
+    : avgAmount = _calculateAvgAmount(
+        amount: _json.amount,
+        amountMin: _json.amountMin,
+        amountMax: _json.amountMax,
+        extraCountFraction: _json.extraCountFraction,
+        independentProbability: _json.independentProbability,
+        sharedProbability: _json.sharedProbability,
+      );
+
   late final SimpleRelationship<Item> _item = SimpleRelationship(
     () => _database.items[_json.name]!,
   );
@@ -281,16 +291,6 @@ class ItemProduct extends Product {
   late final SimpleRelationship<Quality?> _qualityMax = SimpleRelationship(
     () => _database.qualities[_json.qualityMax],
   );
-
-  ItemProduct.fromJsonObject(this._database, this._json)
-    : avgAmount = _calculateAvgAmount(
-        amount: _json.amount,
-        amountMin: _json.amountMin,
-        amountMax: _json.amountMax,
-        extraCountFraction: _json.extraCountFraction,
-        independentProbability: _json.independentProbability,
-        sharedProbability: _json.sharedProbability,
-      );
 
   @override
   Iterable<Relationship> getRelationships() => [
@@ -318,10 +318,6 @@ class FluidProduct extends Product {
   @override
   Fluid get item => _item.value;
 
-  late final SimpleRelationship<Fluid> _item = SimpleRelationship(
-    () => _database.fluids[_json.name]!,
-  );
-
   FluidProduct.fromJsonObject(this._database, this._json)
     : avgAmount = _calculateAvgAmount(
         amount: _json.amount,
@@ -330,6 +326,10 @@ class FluidProduct extends Product {
         independentProbability: _json.independentProbability,
         sharedProbability: _json.sharedProbability,
       );
+
+  late final SimpleRelationship<Fluid> _item = SimpleRelationship(
+    () => _database.fluids[_json.name]!,
+  );
 
   @override
   Iterable<Relationship> getRelationships() => [_item];

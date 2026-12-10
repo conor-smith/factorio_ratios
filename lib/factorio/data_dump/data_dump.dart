@@ -10,7 +10,6 @@ part 'icon.dart';
 part 'item.dart';
 part 'mining_drill.dart';
 part 'module.dart';
-part 'offshore_pump.dart';
 part 'pump.dart';
 part 'quality.dart';
 part 'recipe.dart';

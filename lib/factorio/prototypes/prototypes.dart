@@ -13,7 +13,6 @@ part 'icon.dart';
 part 'item.dart';
 part 'mining_drill.dart';
 part 'module.dart';
-part 'offshore_pump.dart';
 part 'pump.dart';
 part 'quality.dart';
 part 'recipe.dart';
@@ -49,11 +48,11 @@ abstract class Prototype implements HasRelationships, Comparable<Prototype> {
   // Relationships
   ItemSubgroup? get subgroup => _subgroup.value;
 
+  Prototype.fromJsonObject(this._database);
+
   late final SimpleRelationship<ItemSubgroup?> _subgroup = SimpleRelationship(
     () => _database.subgroups[_json.subgroup],
   );
-
-  Prototype.fromJsonObject(this._database);
 
   @override
   Iterable<Relationship> getRelationships() => [_subgroup];
@@ -84,18 +83,18 @@ abstract class Craftable extends PrototypeWithIcon {
   Set<Recipe> get consumedBy => _consumedBy.value;
   Set<Recipe> get producedBy => _producedBy.value;
 
+  Craftable.fromJsonObject(super.database, super.json) : super.fromJsonObject();
+
+  @override
+  Iterable<Relationship> getRelationships() =>
+      super.getRelationships().followedBy([_consumedBy, _producedBy]);
+
   late final ComplexRelationship<Set<Recipe>> _consumedBy = ComplexRelationship(
     _database._resolvedCraftableRecipeRelationships,
   );
   late final ComplexRelationship<Set<Recipe>> _producedBy = ComplexRelationship(
     _database._resolvedCraftableRecipeRelationships,
   );
-
-  Craftable.fromJsonObject(super.database, super.json) : super.fromJsonObject();
-
-  @override
-  Iterable<Relationship> getRelationships() =>
-      super.getRelationships().followedBy([_consumedBy, _producedBy]);
 }
 
 enum EffectType {

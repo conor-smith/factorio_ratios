@@ -64,16 +64,16 @@ class Quality extends PrototypeWithIcon {
   Quality? get next => _next.value;
   Quality? get previous => _previous.value;
 
+  Quality.fromJsonObject(super.database, QualityJson super.json)
+    : _json = json,
+      super.fromJsonObject();
+
   late final SimpleRelationship<Quality?> _next = SimpleRelationship(
     () => _database.qualities[_json.next],
   );
   late final ComplexRelationship<Quality?> _previous = ComplexRelationship(
     () => _database._resolvePreviousQualities(),
   );
-
-  Quality.fromJsonObject(super.database, QualityJson super.json)
-    : _json = json,
-      super.fromJsonObject();
 
   @override
   Iterable<Relationship> getRelationships() =>

@@ -39,6 +39,25 @@ abstract class Item extends Craftable {
 
   double get weight => _weight.value;
 
+  Item._fromJsonObject(super.database, ItemJson super.json)
+    : fuelCategories = json.fuelCategories != null
+          ? Set.unmodifiable(json.fuelCategories!)
+          : const {},
+      fuelValue = _convertStringToEnergy(json.fuelValue),
+      flags = json.flags != null ? Set.unmodifiable(json.flags!) : const {},
+      rocketLaunchProducts = List.unmodifiableOf(
+        (json.rocketLaunchProducts ?? const []).map(
+          (productJson) => ItemProduct.fromJsonObject(database, productJson),
+        ),
+      ),
+      super.fromJsonObject();
+
+  factory Item.fromJsonObject(Database database, ItemJson json) =>
+      switch (json.type) {
+        'module' => Module.fromJsonObject(database, json as ModuleJson),
+        _ => _ItemImpl.fromJsonObject(database, json),
+      };
+
   late final ComplexRelationship<Set<Entity>> _consumedAsFuelBy =
       ComplexRelationship(_database._resolveFuelCategoryRelationships);
 
@@ -68,25 +87,6 @@ abstract class Item extends Craftable {
   late final ComplexRelationship<double> _weight = ComplexRelationship(
     _database._resolveItemWeights,
   );
-
-  Item._fromJsonObject(super.database, ItemJson super.json)
-    : fuelCategories = json.fuelCategories != null
-          ? Set.unmodifiable(json.fuelCategories!)
-          : const {},
-      fuelValue = _convertStringToEnergy(json.fuelValue),
-      flags = json.flags != null ? Set.unmodifiable(json.flags!) : const {},
-      rocketLaunchProducts = List.unmodifiableOf(
-        (json.rocketLaunchProducts ?? const []).map(
-          (productJson) => ItemProduct.fromJsonObject(database, productJson),
-        ),
-      ),
-      super.fromJsonObject();
-
-  factory Item.fromJsonObject(Database database, ItemJson json) =>
-      switch (json.type) {
-        'module' => Module.fromJsonObject(database, json as ModuleJson),
-        _ => _ItemImpl.fromJsonObject(database, json),
-      };
 
   @override
   Iterable<Relationship> getRelationships() =>

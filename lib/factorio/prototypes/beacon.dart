@@ -28,13 +28,6 @@ class Beacon extends Entity implements PoweredEntity {
   // Late fields
   Set<String> get allowedModuleCategories => _allowedModuleCategories.value;
 
-  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
-      SimpleRelationship(
-        () => _json.allowedModuleCategories != null
-            ? Set.unmodifiable(_json.allowedModuleCategories!)
-            : _database.allModuleCategories,
-      );
-
   Beacon.fromJsonObject(super.database, BeaconJson super.json)
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
@@ -44,6 +37,13 @@ class Beacon extends Entity implements PoweredEntity {
       ),
       beaconCounter = BeaconCounter.fromJsonString(json.beaconCounter),
       super.fromJsonObject();
+
+  late final SimpleRelationship<Set<String>> _allowedModuleCategories =
+      SimpleRelationship(
+        () => _json.allowedModuleCategories != null
+            ? Set.unmodifiable(_json.allowedModuleCategories!)
+            : _database.allModuleCategories,
+      );
 
   @override
   Iterable<Relationship> getRelationships() =>

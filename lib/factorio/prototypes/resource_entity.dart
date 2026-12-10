@@ -10,6 +10,10 @@ class ResourceEntity extends Entity {
   // Late fields
   Set<MiningDrill> get miners => _miners.value;
 
+  ResourceEntity.fromJsonObject(super.database, ResourceEntityJson super.json)
+    : _json = json,
+      super.fromJsonObject();
+
   late final SimpleRelationship<Set<MiningDrill>> _miners = SimpleRelationship(
     () => Set.unmodifiable(
       _database.miningDrills.values.where(
@@ -17,10 +21,6 @@ class ResourceEntity extends Entity {
       ),
     ),
   );
-
-  ResourceEntity.fromJsonObject(super.database, ResourceEntityJson super.json)
-    : _json = json,
-      super.fromJsonObject();
 
   @override
   Iterable<Relationship> getRelationships() =>
