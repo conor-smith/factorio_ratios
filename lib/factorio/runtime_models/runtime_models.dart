@@ -1,64 +1,46 @@
 import 'package:factorio_ratios/factorio/prototypes/prototypes.dart';
 
-part 'fluid_wrapper.dart';
-part 'item_wrapper.dart';
+class RuntimeModelsCache {}
 
-abstract class PrototypeWrapper implements Comparable<PrototypeWrapper> {
+abstract class RuntimePrototype implements Comparable<RuntimePrototype> {
   Prototype get prototype;
-
-  int _compareToWithoutQuality(PrototypeWrapper other) {
-    var otherComparison = prototype.order.compareTo(other.prototype.order);
-
-    if (otherComparison == 0) {
-      return prototype.name.compareTo(other.prototype.name);
-    } else {
-      return otherComparison;
-    }
-  }
+  Quality? get quality;
 
   @override
-  int compareTo(PrototypeWrapper other) {
-    if (other is PrototypeWithQuality) {
-      return -other.compareTo(this);
+  int compareTo(RuntimePrototype other) {
+    if (prototype == other.prototype &&
+        quality != null &&
+        other.quality != null) {
+      return quality!.compareTo(other.quality!);
     } else {
-      return _compareToWithoutQuality(other);
+      return prototype.compareTo(other.prototype);
     }
   }
 }
 
-abstract class PrototypeWithQuality extends PrototypeWrapper {
+abstract class RuntimeCraftable extends RuntimePrototype {
+  @override
+  Craftable get prototype;
+}
+
+abstract class RuntimeItem extends RuntimeCraftable {
+  @override
+  final Item prototype;
+  @override
   final Quality quality;
 
-  PrototypeWithQuality(this.quality);
+  final double percentSpoiled;
 
+  RuntimeItem(this.prototype, this.quality, [this.percentSpoiled = 0]);
+}
+
+abstract class RuntimeFluid extends RuntimeCraftable {
   @override
-  int compareTo(PrototypeWrapper other) {
-    if (prototype == other.prototype && other is PrototypeWithQuality) {
-      if (quality == other.quality) {
-        return 0;
-      }
+  final Fluid prototype;
+  @override
+  Quality? get quality => null;
 
-      var nextQuality = quality.next;
-      while (nextQuality != null) {
-        if (nextQuality == other.quality) {
-          return -1;
-        } else {
-          nextQuality = nextQuality.next;
-        }
-      }
+  final double temperature;
 
-      var otherNextQuality = other.quality.next;
-      while (otherNextQuality != null) {
-        if (otherNextQuality == quality) {
-          return 1;
-        } else {
-          otherNextQuality = otherNextQuality.next;
-        }
-      }
-
-      return 0;
-    } else {
-      return _compareToWithoutQuality(other);
-    }
-  }
+  RuntimeFluid(this.prototype, this.temperature);
 }

@@ -64,6 +64,8 @@ class Quality extends PrototypeWithIcon {
   Quality? get next => _next.value;
   Quality? get previous => _previous.value;
 
+  List<Quality> get qualityChain => _qualityChain.value;
+
   Quality.fromJsonObject(super.database, QualityJson super.json)
     : _json = json,
       super.fromJsonObject();
@@ -72,10 +74,33 @@ class Quality extends PrototypeWithIcon {
     () => _database.qualities[_json.next],
   );
   late final ComplexRelationship<Quality?> _previous = ComplexRelationship(
-    () => _database._resolvePreviousQualities(),
+    () => _database._resolveQualityChains(),
   );
+
+  late final ComplexRelationship<List<Quality>> _qualityChain =
+      ComplexRelationship(() => _database._resolveQualityChains());
+
+  // Returns lower if other is lower than this, higher if etc
+  QualityChainComparison compareToInChain(Quality other) {
+    if (this == other) {
+      return QualityChainComparison.equal;
+    }
+
+    var indexOfThis = qualityChain.indexOf(this);
+    var indexOfOther = qualityChain.indexOf(other);
+
+    if (indexOfOther == -1) {
+      return QualityChainComparison.notInChain;
+    } else if (indexOfOther > indexOfThis) {
+      return QualityChainComparison.higher;
+    } else {
+      return QualityChainComparison.lower;
+    }
+  }
 
   @override
   Iterable<Relationship> getRelationships() =>
-      super.getRelationships().followedBy([_next, _previous]);
+      super.getRelationships().followedBy([_next, _previous, _qualityChain]);
 }
+
+enum QualityChainComparison { lower, higher, equal, notInChain }

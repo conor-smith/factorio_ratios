@@ -385,7 +385,8 @@ class Database {
     }
   }
 
-  void _resolvePreviousQualities() {
+  // TODO - Assumes chains have no forks or loops. Must confirm
+  void _resolveQualityChains() {
     for (var quality in qualities.values) {
       var next = quality.next;
 
@@ -394,9 +395,50 @@ class Database {
       }
     }
 
+    for (var quality in qualities.values.where(
+      (quality) => !quality._previous.resolved,
+    )) {
+      quality._previous.value = null;
+    }
+
+    List<List<Quality>> qualityChains = [];
+    Set<Quality> visitedQualities = {};
+
     for (var quality in qualities.values) {
-      if (!quality._previous.resolved) {
-        quality._previous.value = null;
+      List<Quality>? nextChain;
+      List<Quality>? previousChain;
+
+      if (visitedQualities.contains(quality.next)) {
+        nextChain = qualityChains.firstWhere(
+          (chain) => chain.first == quality.next,
+        );
+      }
+      if (visitedQualities.contains(quality.previous)) {
+        previousChain = qualityChains.firstWhere(
+          (chain) => chain.last == quality.previous,
+        );
+      }
+
+      if (nextChain != null && previousChain != null) {
+        previousChain
+          ..add(quality)
+          ..addAll(nextChain);
+        qualityChains.remove(nextChain);
+      } else if (nextChain == null && previousChain == null) {
+        qualityChains.add([quality]);
+      } else {
+        previousChain?.add(quality);
+        nextChain?.insert(0, quality);
+      }
+
+      visitedQualities.add(quality);
+    }
+
+    for (var chain in qualityChains) {
+      chain = List.unmodifiableOf(chain);
+
+      for (var quality in chain) {
+        quality._qualityChain.value = chain;
       }
     }
   }
