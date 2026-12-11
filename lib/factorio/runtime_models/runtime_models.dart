@@ -44,3 +44,12 @@ abstract class RuntimeFluid extends RuntimeCraftable {
 
   RuntimeFluid(this.prototype, this.temperature);
 }
+
+abstract class RuntimePoweredEntity extends RuntimePrototype {
+  @override
+  final PoweredEntity prototype;
+  @override
+  final Quality quality;
+
+  RuntimePoweredEntity(this.prototype, this.quality);
+}

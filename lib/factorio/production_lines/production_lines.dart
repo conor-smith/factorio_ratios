@@ -5,23 +5,26 @@ abstract class ProductionLine {
   String get name;
   Icon get icon;
 
-  List<RequiredInput> get requiredInputs;
-  List<RuntimeCraftable> get outputs;
+  List<ProductionLineInput> get inputs;
+  List<ProductionLineOutput> get outputs;
 }
 
-abstract class RequiredInput {
+abstract class ProductionLineInput {
+  InputType get type;
   Craftable get input;
 
   bool accepts(RuntimeCraftable asInput);
 }
 
-class ItemInput implements RequiredInput {
+class ItemInput implements ProductionLineInput {
+  @override
+  final InputType type;
   @override
   final Item input;
   final Quality? minQuality;
   final Quality? maxQuality;
 
-  ItemInput(this.input, {this.minQuality, this.maxQuality});
+  ItemInput(this.type, this.input, {this.minQuality, this.maxQuality});
 
   @override
   bool accepts(RuntimeCraftable asInput) =>
@@ -39,15 +42,21 @@ class ItemInput implements RequiredInput {
       }.contains(maxQuality?.compareToInChain(asInput.quality));
 }
 
-class FluidInput implements RequiredInput {
+class FluidInput implements ProductionLineInput {
+  @override
+  final InputType type;
   @override
   final Fluid input;
   final double minTemperature;
   final double maxTemperature;
 
-  FluidInput(this.input, {double? minTemperature, double? maxTemperature})
-    : minTemperature = minTemperature ?? input.defaultTemperature,
-      maxTemperature = maxTemperature ?? input.maxTemperature;
+  FluidInput(
+    this.type,
+    this.input, {
+    double? minTemperature,
+    double? maxTemperature,
+  }) : minTemperature = minTemperature ?? input.defaultTemperature,
+       maxTemperature = maxTemperature ?? input.maxTemperature;
 
   @override
   bool accepts(RuntimeCraftable asInput) =>
@@ -55,3 +64,35 @@ class FluidInput implements RequiredInput {
       asInput.temperature <= maxTemperature &&
       asInput.temperature >= minTemperature;
 }
+
+abstract class ProductionLineOutput {
+  OutputType get type;
+  Craftable get output;
+}
+
+class ItemOutput implements ProductionLineOutput {
+  @override
+  final OutputType type;
+  @override
+  final Item output;
+  final Quality quality;
+  final double? spoilPercentage;
+
+  bool get independentSpoilPercentage => spoilPercentage != null;
+
+  ItemOutput(this.type, this.output, this.quality, this.spoilPercentage);
+}
+
+class FluidOutput implements ProductionLineOutput {
+  @override
+  final OutputType type;
+  @override
+  final Fluid output;
+  final double temperature;
+
+  FluidOutput(this.type, this.output, this.temperature);
+}
+
+enum InputType { ingredient, fuel, drillFluid }
+
+enum OutputType { product, spoilage, burnt, spentFluid }
