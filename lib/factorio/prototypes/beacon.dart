@@ -32,8 +32,8 @@ class Beacon extends Entity implements PoweredEntity {
     : _json = json,
       energyUsage = _convertStringToEnergy(json.energyUsage),
       energySource = EnergySource.fromObjectJson(database, json.energySource),
-      allowedEffects = Set.unmodifiable(
-        (json.allowedEffects ?? const []).map(EffectType.fromJsonString),
+      allowedEffects = unmodifiableSetOrConst(
+        json.allowedEffects?.map(EffectType.fromJsonString),
       ),
       beaconCounter = BeaconCounter.fromJsonString(json.beaconCounter),
       super.fromJsonObject();

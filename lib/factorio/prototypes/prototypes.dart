@@ -112,6 +112,8 @@ enum EffectType {
     'quality' => EffectType.quality,
     _ => throw FactorioException('$jsonString is not a recognised effect type'),
   };
+
+  static const valuesSet = {...values};
 }
 
 double _convertStringToEnergy(String? energyUsage) {

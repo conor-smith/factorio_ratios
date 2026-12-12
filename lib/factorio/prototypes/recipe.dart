@@ -53,26 +53,20 @@ class Recipe extends PrototypeWithIcon {
 
   Recipe.fromJsonObject(super.database, RecipeJson super.json)
     : _json = json,
-      categories = json.categories != null
-          ? Set.unmodifiable(json.categories!)
-          : const {'crafting'},
-      ingredients = List.unmodifiableOf(
-        (json.ingredients ?? const []).map(
+      categories = unmodifableSetOrNull(json.categories) ?? const {'crafting'},
+      ingredients = unmodifiableListOrConst(
+        json.ingredients?.map(
           (iJson) => Ingredient.fromJsonObject(database, iJson),
         ),
       ),
-      results = List.unmodifiable(
-        (json.results ?? const []).map(
-          (pJson) => Product.fromJsonObject(database, pJson),
+      results = unmodifiableListOrConst(
+        json.results?.map((pJson) => Product.fromJsonObject(database, pJson)),
+      ),
+      surfaceConditions = unmodifiableListOrNull(
+        json.surfaceConditions?.map(
+          (scJson) => SurfaceCondition.fromJsonObject(scJson),
         ),
       ),
-      surfaceConditions = json.surfaceConditions != null
-          ? List.unmodifiableOf(
-              json.surfaceConditions!.map(
-                (scJson) => SurfaceCondition.fromJsonObject(scJson),
-              ),
-            )
-          : null,
       super.fromJsonObject();
 
   late final ComplexRelationship<Set<CraftingMachine>>

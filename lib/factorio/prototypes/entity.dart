@@ -21,9 +21,9 @@ abstract class Entity extends PrototypeWithIcon {
           ? MinableProperties.fromJsonObject(database, json.minable!)
           : null,
       heatingEnergy = _convertStringToEnergy(json.heatingEnergy),
-      placeableBy = List.unmodifiableOf(
-        (json.placeableBy ?? const []).map(
-          (pbJson) => ItemToPlace.fromJsonObject(database, pbJson),
+      placeableBy = unmodifiableListOrConst(
+        json.placeableBy?.map(
+          (toPlaceJson) => ItemToPlace.fromJsonObject(database, toPlaceJson),
         ),
       ),
       super.fromJsonObject();
@@ -62,23 +62,7 @@ class MinableProperties implements HasRelationships {
   Fluid? get requiredFluid => _requiredFluid.value;
 
   MinableProperties.fromJsonObject(this._database, this._json)
-    : results = _json.results != null
-          ? List.unmodifiableOf(
-              _json.results!.map(
-                (pJson) => Product.fromJsonObject(_database, pJson),
-              ),
-            )
-          : _json.result != null
-          ? List.unmodifiableOf([
-              ItemProduct.fromJsonObject(
-                _database,
-                ItemProductJson(
-                  name: _json.result!,
-                  amount: _json.count?.toDouble() ?? 1,
-                ),
-              ),
-            ])
-          : const [];
+    : results = _getMinablePropertiesResults(_database, _json);
 
   late final SimpleRelationship<Fluid?> _requiredFluid = SimpleRelationship(
     () => _database.fluids[_json.requiredFluid],
@@ -109,4 +93,32 @@ class ItemToPlace implements HasRelationships {
 
   @override
   Iterable<Relationship> getRelationships() => [_item];
+}
+
+List<Product> _getMinablePropertiesResults(
+  Database database,
+  MinablePropertiesJson jsonObject,
+) {
+  var jsonResults = jsonObject.results;
+  var result = jsonObject.result;
+
+  if (jsonResults != null) {
+    return List.unmodifiableOf(
+      jsonResults.map(
+        (productJson) => Product.fromJsonObject(database, productJson),
+      ),
+    );
+  } else if (result != null) {
+    return List.unmodifiableOf([
+      ItemProduct.fromJsonObject(
+        database,
+        ItemProductJson(
+          name: result,
+          amount: jsonObject.count?.toDouble() ?? 1,
+        ),
+      ),
+    ]);
+  } else {
+    return const [];
+  }
 }

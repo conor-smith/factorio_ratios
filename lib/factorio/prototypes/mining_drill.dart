@@ -48,11 +48,11 @@ class MiningDrill extends Entity implements PoweredEntity {
       effectReceiver = json.effectReceiver != null
           ? EffectReceiver.fromJsonObject(json.effectReceiver!)
           : null,
-      allowedEffects = json.allowedEffects != null
-          ? Set.unmodifiable(
-              json.allowedEffects!.map(EffectType.fromJsonString),
-            )
-          : Set.unmodifiable(EffectType.values),
+      allowedEffects =
+          unmodifableSetOrNull(
+            json.allowedEffects?.map(EffectType.fromJsonString),
+          ) ??
+          EffectType.valuesSet,
       super.fromJsonObject();
 
   late final SimpleRelationship<Set<String>> _allowedModuleCategories =

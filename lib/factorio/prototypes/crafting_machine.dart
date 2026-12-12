@@ -47,16 +47,14 @@ class CraftingMachine extends Entity implements PoweredEntity {
       effectReceiver = json.effectReciever != null
           ? EffectReceiver.fromJsonObject(json.effectReciever!)
           : null,
-      fluidBoxes = List.unmodifiableOf(
-        (json.fluidBoxes ?? const []).map(
+      fluidBoxes = unmodifiableListOrConst(
+        json.fluidBoxes?.map(
           (fbJson) => FluidBox.fromJsonObject(database, fbJson),
         ),
       ),
-      allowedEffects = json.allowedEffects != null
-          ? Set.unmodifiable(
-              json.allowedEffects!.map(EffectType.fromJsonString),
-            )
-          : const {},
+      allowedEffects = unmodifiableSetOrConst(
+        json.allowedEffects?.map(EffectType.fromJsonString),
+      ),
       energySource = EnergySource.fromObjectJson(database, json.energySource),
       super.fromJsonObject();
 
@@ -179,9 +177,8 @@ class BurnerEnergySource extends EnergySource {
   Set<Item> get acceptedFuels => _acceptedFuels.value;
 
   BurnerEnergySource.fromJsonObject(this._database, this._json)
-    : fuelCategories = _json.fuelCategories != null
-          ? Set.unmodifiable(_json.fuelCategories!)
-          : const {'chemical'};
+    : fuelCategories =
+          unmodifableSetOrNull(_json.fuelCategories) ?? const {'chemical'};
 
   late final ComplexRelationship<Set<Item>> _acceptedFuels =
       ComplexRelationship(_database._resolveFuelCategoryRelationships);

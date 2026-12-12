@@ -5,6 +5,17 @@ List<T>? unmodifiableListOrNull<T>(Iterable<T>? iterable) =>
 Map<K, V>? unmodifiableMapOrNull<K, V>(Map<K, V>? map) =>
     map != null ? Map.unmodifiable(map) : null;
 
+Map<K, V> unmodifiableMapOrConst<K, V>(Map<K, V>? map) =>
+    map != null && map.isNotEmpty ? Map.unmodifiableOf(map) : const {};
+List<T> unmodifiableListOrConst<T>(Iterable<T>? iterable) =>
+    iterable != null && iterable.isNotEmpty
+    ? List.unmodifiableOf(iterable)
+    : const [];
+Set<T> unmodifiableSetOrConst<T>(Iterable<T>? iterable) =>
+    iterable != null && iterable.isNotEmpty
+    ? Set.unmodifiable(iterable)
+    : const {};
+
 void sumMaps<K>(Map<K, double> accumulator, Map<K, double> toAdd) =>
     toAdd.forEach(
       (item, amount) => accumulator.update(

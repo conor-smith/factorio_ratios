@@ -12,10 +12,8 @@ class Technology extends PrototypeWithIcon {
 
   Technology.fromJsonObject(super.database, TechnologyJson super.json)
     : _json = json,
-      effects = List.unmodifiableOf(
-        (json.effects ?? const []).map(
-          (mJson) => Modifier.fromJsonObject(database, mJson),
-        ),
+      effects = unmodifiableListOrConst(
+        json.effects?.map((mJson) => Modifier.fromJsonObject(database, mJson)),
       ),
       super.fromJsonObject(expectedIconSize: ExpectedIconSize.technology);
 

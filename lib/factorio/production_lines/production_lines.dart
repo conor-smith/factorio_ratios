@@ -1,5 +1,6 @@
 import 'package:factorio_ratios/factorio/prototypes/prototypes.dart';
 import 'package:factorio_ratios/factorio/runtime_models/runtime_models.dart';
+import 'package:factorio_ratios/utility/collections.dart';
 
 abstract class ProductionLine {
   String get name;
@@ -176,15 +177,11 @@ class ProductionLineIo {
     Map<RuntimeCraftable, double>? outputs,
     Map<RuntimePoweredEntity, double>? machines,
     this.electricalPowerConsumption = 0,
-  }) : requiredInputs = requiredInputs != null
-           ? Map.unmodifiableOf(requiredInputs)
-           : const {},
-       requiredOutputs = requiredOutupts != null
-           ? Map.unmodifiableOf(requiredOutupts)
-           : const {},
-       inputs = inputs != null ? Map.unmodifiableOf(inputs) : const {},
-       outputs = outputs != null ? Map.unmodifiableOf(outputs) : const {},
-       machines = machines != null ? Map.unmodifiableOf(machines) : const {};
+  }) : requiredInputs = unmodifiableMapOrConst(requiredInputs),
+       requiredOutputs = unmodifiableMapOrConst(requiredOutupts),
+       inputs = unmodifiableMapOrConst(inputs),
+       outputs = unmodifiableMapOrConst(outputs),
+       machines = unmodifiableMapOrConst(machines);
 }
 
 enum InputType { ingredient, fuel, drillFluid }

@@ -40,13 +40,11 @@ abstract class Item extends Craftable {
   double get weight => _weight.value;
 
   Item._fromJsonObject(super.database, ItemJson super.json)
-    : fuelCategories = json.fuelCategories != null
-          ? Set.unmodifiable(json.fuelCategories!)
-          : const {},
+    : fuelCategories = unmodifiableSetOrConst(json.fuelCategories),
       fuelValue = _convertStringToEnergy(json.fuelValue),
-      flags = json.flags != null ? Set.unmodifiable(json.flags!) : const {},
-      rocketLaunchProducts = List.unmodifiableOf(
-        (json.rocketLaunchProducts ?? const []).map(
+      flags = unmodifiableSetOrConst(json.flags),
+      rocketLaunchProducts = unmodifiableListOrConst(
+        json.rocketLaunchProducts?.map(
           (productJson) => ItemProduct.fromJsonObject(database, productJson),
         ),
       ),
