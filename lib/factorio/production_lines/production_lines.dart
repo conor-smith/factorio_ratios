@@ -17,6 +17,10 @@ abstract class ProductionLine {
   });
 }
 
+enum InputType { ingredient, fuel, drillFluid }
+
+enum OutputType { product, spoilage, burnt, spentFluid }
+
 abstract class ProductionLineInputSpec {
   InputType get type;
 
@@ -183,7 +187,3 @@ class ProductionLineIo {
        outputs = unmodifiableMapOrConst(outputs),
        machines = unmodifiableMapOrConst(machines);
 }
-
-enum InputType { ingredient, fuel, drillFluid }
-
-enum OutputType { product, spoilage, burnt, spentFluid }
