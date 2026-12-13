@@ -85,7 +85,8 @@ class Database {
       ItemSubgroup.fromJsonObject,
     );
     surfaces = _convertJsonObjectToPrototype(
-      dataDump.surfaces,
+      Map<String, PrototypeWithIconJson>.of(dataDump.surfaces)
+        ..addAll(dataDump.planets),
       Surface.fromJsonObject,
     );
     technologies = _convertJsonObjectToPrototype(

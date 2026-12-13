@@ -35,6 +35,7 @@ class DataDump {
   final Map<String, ResourceEntityJson> resources;
   final Map<String, ItemSubgroupJson> subgroups;
   final Map<String, SurfaceJson> surfaces;
+  final Map<String, PlanetJson> planets;
   final Map<String, TechnologyJson> technologies;
   final Map<String, CargoWagonJson> cargoWagons;
   final Map<String, FluidWagonJson> fluidWagons;
@@ -117,6 +118,9 @@ class DataDump {
       surfaces = _deserialiseJsonMaps(json, const [
         'surface',
       ], SurfaceJson.fromJson),
+      planets = _deserialiseJsonMaps(json, const [
+        'planet',
+      ], PlanetJson.fromJson),
       technologies = _deserialiseJsonMaps(json, const [
         'technology',
       ], TechnologyJson.fromJson),
