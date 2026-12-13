@@ -23,7 +23,7 @@ abstract class RuntimeCraftable extends RuntimePrototype {
   Craftable get prototype;
 }
 
-abstract class RuntimeItem extends RuntimeCraftable {
+class RuntimeItem extends RuntimeCraftable {
   @override
   final Item prototype;
   @override
@@ -34,7 +34,7 @@ abstract class RuntimeItem extends RuntimeCraftable {
   RuntimeItem(this.prototype, this.quality, [this.percentSpoiled = 0]);
 }
 
-abstract class RuntimeFluid extends RuntimeCraftable {
+class RuntimeFluid extends RuntimeCraftable {
   @override
   final Fluid prototype;
   @override
@@ -45,11 +45,20 @@ abstract class RuntimeFluid extends RuntimeCraftable {
   RuntimeFluid(this.prototype, this.temperature);
 }
 
-abstract class RuntimePoweredEntity extends RuntimePrototype {
+class RuntimeModule extends RuntimePrototype {
   @override
-  final PoweredEntity prototype;
+  final Module prototype;
   @override
   final Quality quality;
 
-  RuntimePoweredEntity(this.prototype, this.quality);
+  RuntimeModule(this.prototype, this.quality);
+}
+
+abstract class RuntimePoweredEntity extends RuntimePrototype {
+  @override
+  PoweredEntity get prototype;
+  @override
+  Quality get quality;
+
+  List<RuntimeModule?> get modules;
 }

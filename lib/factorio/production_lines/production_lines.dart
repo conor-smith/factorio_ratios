@@ -1,3 +1,4 @@
+import 'package:factorio_ratios/factorio/factorio.dart';
 import 'package:factorio_ratios/factorio/prototypes/prototypes.dart';
 import 'package:factorio_ratios/factorio/runtime_models/runtime_models.dart';
 import 'package:factorio_ratios/utility/collections.dart';
@@ -172,6 +173,8 @@ class ProductionLineIo {
 
   final Map<RuntimePoweredEntity, double> machines;
 
+  final Map<Surface, double> pollutionPerSurface;
+
   final double electricalPowerConsumption;
 
   ProductionLineIo({
@@ -180,10 +183,37 @@ class ProductionLineIo {
     Map<RuntimeCraftable, double>? inputs,
     Map<RuntimeCraftable, double>? outputs,
     Map<RuntimePoweredEntity, double>? machines,
+    Map<Surface, double>? pollutionPerSurface,
+    Surface? surface,
     this.electricalPowerConsumption = 0,
   }) : requiredInputs = unmodifiableMapOrConst(requiredInputs),
        requiredOutputs = unmodifiableMapOrConst(requiredOutupts),
        inputs = unmodifiableMapOrConst(inputs),
        outputs = unmodifiableMapOrConst(outputs),
-       machines = unmodifiableMapOrConst(machines);
+       machines = unmodifiableMapOrConst(machines),
+       pollutionPerSurface = _determineSurfacePollutionMap(
+         pollutionPerSurface,
+         surface,
+       );
+}
+
+Map<Surface, double> _determineSurfacePollutionMap(
+  Map<Surface, double>? pollutionPerSurface,
+  Surface? surface,
+) {
+  if (pollutionPerSurface != null) {
+    if (pollutionPerSurface.isEmpty) {
+      throw const FactorioException(
+        'ProductionLineIo must have at least one surface',
+      );
+    } else {
+      return Map.unmodifiableOf(pollutionPerSurface);
+    }
+  } else if (surface != null) {
+    return Map.unmodifiableOf({surface: 0.0});
+  } else {
+    throw const FactorioException(
+      'ProductionLineIo must have at least one surface',
+    );
+  }
 }
