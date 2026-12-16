@@ -5,7 +5,7 @@ typedef Vector = VectorJson;
 class Icon {
   static final Map<ExpectedIconSize, Icon> _unknownIcons = {
     for (var size in ExpectedIconSize.values)
-      size: Icon._([IconData._unknownIcon(size)]),
+      size: Icon._withoutQuality([IconData._unknownIcon(size)]),
   };
 
   final List<IconData> iconData;
@@ -13,8 +13,21 @@ class Icon {
   @override
   final int hashCode;
 
-  Icon._(Iterable<IconData> iconData)
+  final Map<Quality, Icon> _cachedQualityIcons;
+  late final Icon _iconWithoutQuality;
+
+  Icon._withoutQuality(Iterable<IconData> iconData)
     : iconData = List.unmodifiableOf(iconData),
+      hashCode = createHashFromOrderedIterable(iconData),
+      _cachedQualityIcons = {} {
+    _iconWithoutQuality = this;
+  }
+
+  Icon._withQuality(
+    Iterable<IconData> iconData,
+    this._cachedQualityIcons,
+    this._iconWithoutQuality,
+  ) : iconData = List.unmodifiableOf(iconData),
       hashCode = createHashFromOrderedIterable(iconData);
 
   factory Icon.fromJsonObject(
@@ -24,11 +37,11 @@ class Icon {
     if (!json.hasIcon) {
       return _unknownIcons[expectedSize]!;
     } else if (json.icon != null) {
-      return Icon._([
+      return Icon._withoutQuality([
         IconData._singleIcon(json.icon!, json.iconSize, expectedSize),
       ]);
     } else {
-      return Icon._(
+      return Icon._withoutQuality(
         json.icons!.map(
           (iconDataJson) => IconData.fromJsonObject(iconDataJson, expectedSize),
         ),
@@ -39,6 +52,21 @@ class Icon {
   @override
   bool operator ==(Object other) =>
       super == other || (other is Icon && hashCode == other.hashCode);
+
+  Icon withQuality(Quality quality) {
+    if (quality.drawSpriteByDefault) {
+      return _cachedQualityIcons.putIfAbsent(
+        quality,
+        () => Icon._withQuality(
+          [..._iconWithoutQuality.iconData, ...quality.icon.iconData],
+          _cachedQualityIcons,
+          _iconWithoutQuality,
+        ),
+      );
+    } else {
+      return _iconWithoutQuality;
+    }
+  }
 }
 
 class IconData {

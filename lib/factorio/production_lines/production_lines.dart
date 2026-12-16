@@ -1,4 +1,3 @@
-import 'package:factorio_ratios/factorio/factorio.dart';
 import 'package:factorio_ratios/factorio/prototypes/prototypes.dart';
 import 'package:factorio_ratios/factorio/runtime_models/runtime_models.dart';
 import 'package:factorio_ratios/utility/collections.dart';
@@ -171,49 +170,96 @@ class ProductionLineIo {
   final Map<RuntimeCraftable, double> inputs;
   final Map<RuntimeCraftable, double> outputs;
 
-  final Map<RuntimePoweredEntity, double> machines;
+  final double scienceProduction;
 
-  final Map<Surface, double> pollutionPerSurface;
-
-  final double electricalPowerConsumption;
+  Map<Pair<Surface?, RuntimePoweredEntity?>, RuntimePoweredEntityData>
+  entityData;
 
   ProductionLineIo({
     Map<RuntimeCraftable, double>? requiredInputs,
-    Map<RuntimeCraftable, double>? requiredOutupts,
+    Map<RuntimeCraftable, double>? requiredOutputs,
     Map<RuntimeCraftable, double>? inputs,
     Map<RuntimeCraftable, double>? outputs,
-    Map<RuntimePoweredEntity, double>? machines,
-    Map<Surface, double>? pollutionPerSurface,
-    Surface? surface,
-    this.electricalPowerConsumption = 0,
+    this.scienceProduction = 0,
+    Map<Pair<Surface, RuntimePoweredEntity>, RuntimePoweredEntityData>?
+    entityData,
   }) : requiredInputs = unmodifiableMapOrConst(requiredInputs),
-       requiredOutputs = unmodifiableMapOrConst(requiredOutupts),
+       requiredOutputs = unmodifiableMapOrConst(requiredOutputs),
        inputs = unmodifiableMapOrConst(inputs),
        outputs = unmodifiableMapOrConst(outputs),
-       machines = unmodifiableMapOrConst(machines),
-       pollutionPerSurface = _determineSurfacePollutionMap(
-         pollutionPerSurface,
-         surface,
-       );
+       entityData = unmodifiableMapOrConst(entityData);
 }
 
-Map<Surface, double> _determineSurfacePollutionMap(
-  Map<Surface, double>? pollutionPerSurface,
-  Surface? surface,
-) {
-  if (pollutionPerSurface != null) {
-    if (pollutionPerSurface.isEmpty) {
-      throw const FactorioException(
-        'ProductionLineIo must have at least one surface',
-      );
-    } else {
-      return Map.unmodifiableOf(pollutionPerSurface);
+class RuntimePoweredEntityData {
+  final double amount;
+  final double electricPowerConsumption;
+  final double heatingEnergyConsumption;
+  final Map<String, double> pollution;
+  final Map<RuntimeCraftable, double> fuelConsumption;
+
+  RuntimePoweredEntityData({
+    required this.amount,
+    this.electricPowerConsumption = 0,
+    this.heatingEnergyConsumption = 0,
+    Map<String, double>? pollution,
+    Map<RuntimeCraftable, double>? fuelConsumption,
+  }) : pollution = unmodifiableMapOrConst(pollution),
+       fuelConsumption = unmodifiableMapOrConst(fuelConsumption);
+
+  factory RuntimePoweredEntityData.combine(
+    Iterable<RuntimePoweredEntityData> toCombine,
+  ) {
+    double amount = 0;
+    double electricPowerConsumption = 0;
+    double heatingEnergyConsumption = 0;
+    Map<String, double> pollution = {};
+    Map<RuntimeCraftable, double> fuelConsumption = {};
+
+    for (var data in toCombine) {
+      amount += data.amount;
+      electricPowerConsumption += data.electricPowerConsumption;
+      heatingEnergyConsumption += data.heatingEnergyConsumption;
+      pollution.addMap(data.pollution);
+      fuelConsumption.addMap(data.fuelConsumption);
     }
-  } else if (surface != null) {
-    return Map.unmodifiableOf({surface: 0.0});
-  } else {
-    throw const FactorioException(
-      'ProductionLineIo must have at least one surface',
+
+    pollution.removeZeros();
+    fuelConsumption.removeZeros();
+
+    return RuntimePoweredEntityData(
+      amount: amount,
+      electricPowerConsumption: electricPowerConsumption,
+      heatingEnergyConsumption: heatingEnergyConsumption,
+      pollution: pollution,
+      fuelConsumption: fuelConsumption,
     );
   }
+}
+
+// TODO - Move to utility
+extension NumberMap<K, V extends num> on Map<K, V> {
+  void addMap(Map<K, V> toAdd) => toAdd.forEach(
+    (key, value) => update(
+      key,
+      (accumulator) => accumulator + value as V,
+      ifAbsent: () => value,
+    ),
+  );
+
+  void removeZeros() => removeWhere((_, value) => value == 0);
+}
+
+// TODO - Move to utility
+class Pair<K, V> {
+  final K f1;
+  final V f2;
+
+  @override
+  final int hashCode;
+
+  Pair(this.f1, this.f2) : hashCode = f1.hashCode + f2.hashCode * 2;
+
+  @override
+  bool operator ==(Object other) =>
+      super == other || other is Pair<K, V> && f1 == other.f1 && f2 == other.f2;
 }

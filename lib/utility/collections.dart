@@ -82,3 +82,8 @@ int createHashFromOrderedIterable(Iterable iterable) {
 
 int createHashFromIterable(Iterable iterable) =>
     iterable.fold(0, (hash, item) => hash += item.hashCode);
+
+int createHashFromMap(Map map) => map.entries.fold(
+  0,
+  (hash, entry) => hash + entry.key.hashCode + entry.value.hashCode * 2,
+);
