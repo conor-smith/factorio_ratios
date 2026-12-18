@@ -5,6 +5,7 @@ class FluidJson extends PrototypeWithIconJson {
   final double? maxTemperature;
   final String? heatCapacity;
   final String? fuelValue;
+  final double? emissionsMultiplier;
   final SpentFluidSpecificationJson? spentFluid;
 
   FluidJson.fromJson(super.json)
@@ -12,6 +13,7 @@ class FluidJson extends PrototypeWithIconJson {
       maxTemperature = json['max_temperature']?.toDouble(),
       heatCapacity = json['heat_capacity'],
       fuelValue = json['fuel_value'],
+      emissionsMultiplier = json['emissions_multiplier'],
       spentFluid = _deserialiseOrNullObject(
         json['spent_fluid'],
         SpentFluidSpecificationJson.fromJson,
@@ -25,6 +27,7 @@ class FluidJson extends PrototypeWithIconJson {
       'max_temperature': maxTemperature,
       'heat_capacity': heatCapacity,
       'fuel_value': fuelValue,
+      'emissions_multiplier': emissionsMultiplier,
       'spent_fluid': spentFluid?.toJson(),
     });
 }

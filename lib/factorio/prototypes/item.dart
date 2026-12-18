@@ -12,6 +12,8 @@ abstract class Item extends Craftable {
   int get spoilTicks => _json.spoilTicks ?? 0;
   bool get qualityAffectsSpoilTicks => _json.qualityAffectsSpoilTicks ?? true;
 
+  double get fuelEmissionsMultiplier => _json.fuelEmissionsMultiplier ?? 1;
+
   double get ingredientToWeightCoeffecient =>
       _json.ingredientToWeightCoefficient ?? 0.5;
 

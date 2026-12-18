@@ -10,6 +10,7 @@ class Module extends Item {
   String get category => _json.category;
   int get tier => _json.tier;
 
+  // TODO - Figure out what these actually do
   double get consumptionQualityMultiplier =>
       _json.consumptionQualityMultiplier ?? (effect.consumption < 0 ? 1 : 0);
   double? get speedQualityMultiplier =>
@@ -31,12 +32,13 @@ class Module extends Item {
 }
 
 class EffectReceiver {
-  static final EffectValueRange _defaultRange = EffectValueRange(-0.8, 1000);
-  static final EffectValueRange _defaultQuality = EffectValueRange(0, 1000);
+  static const EffectValueRange _defaultRange = EffectValueRange(-0.8, 1000);
+
   static EffectValueRange get _defaultConsumption => _defaultRange;
   static EffectValueRange get _defaultSpeed => _defaultRange;
   static EffectValueRange get _defaultProductivity => _defaultRange;
   static EffectValueRange get _defaultPollution => _defaultRange;
+  static const EffectValueRange _defaultQuality = EffectValueRange(0, 1000);
 
   final EffectReceiverJson _json;
 
@@ -62,16 +64,45 @@ class EffectReceiver {
     : baseEffect = _json.baseEffect != null
           ? Effect.fromJsonObject(_json.baseEffect!)
           : null;
+
+  EffectValueRange getRange(EffectType effectType) => switch (effectType) {
+    EffectType.consumption => consumptionLimits,
+    EffectType.speed => speedLimits,
+    EffectType.productivity => productivityLimits,
+    EffectType.pollution => pollutionLimits,
+    EffectType.quality => qualityLimits,
+  };
 }
 
 class Effect {
-  final EffectJson _json;
+  final double consumption;
+  final double speed;
+  final double productivity;
+  final double pollution;
+  final double quality;
 
-  double get consumption => _json.consumption ?? 0;
-  double get speed => _json.speed ?? 0;
-  double get productivity => _json.productivity ?? 0;
-  double get pollution => _json.pollution ?? 0;
-  double get quality => _json.quality ?? 0;
+  Effect({
+    this.consumption = 0,
+    this.speed = 0,
+    this.productivity = 0,
+    this.pollution = 0,
+    this.quality = 0,
+  });
 
-  Effect.fromJsonObject(this._json);
+  Effect.fromJsonObject(EffectJson json)
+    : this(
+        consumption: json.consumption ?? 0,
+        speed: json.speed ?? 0,
+        productivity: json.productivity ?? 0,
+        pollution: json.pollution ?? 0,
+        quality: json.quality ?? 0,
+      );
+
+  double operator [](EffectType type) => switch (type) {
+    EffectType.consumption => consumption,
+    EffectType.speed => speed,
+    EffectType.productivity => productivity,
+    EffectType.pollution => pollution,
+    EffectType.quality => quality,
+  };
 }

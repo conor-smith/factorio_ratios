@@ -1,11 +1,13 @@
 import 'package:factorio_ratios/factorio/prototypes/prototypes.dart';
 import 'package:factorio_ratios/utility/collections.dart';
 
-class RuntimeModelsCache {}
-
 abstract class RuntimePrototype implements Comparable<RuntimePrototype> {
   PrototypeWithIcon get prototype;
   Quality? get quality;
+
+  late final Icon adjustedIcon = quality != null
+      ? prototype.icon.withQuality(quality!)
+      : prototype.icon;
 
   @override
   int compareTo(RuntimePrototype other) {
@@ -32,11 +34,15 @@ class RuntimeItem extends RuntimeCraftable {
 
   final double percentSpoiled;
 
+  final int adjustedSpoilTicks;
+
   @override
   final int hashCode;
 
   RuntimeItem._(this.prototype, this.quality, this.percentSpoiled)
-    : hashCode =
+    : adjustedSpoilTicks = (prototype.spoilTicks * quality.spoilTicksMultiplier)
+          .floor(),
+      hashCode =
           prototype.hashCode + quality.hashCode + percentSpoiled.hashCode;
 
   @override
@@ -76,11 +82,24 @@ class RuntimeModule extends RuntimePrototype {
   @override
   final Quality quality;
 
+  final Effect adjustedEffect;
+
   @override
   final int hashCode;
 
-  RuntimeModule(this.prototype, this.quality)
-    : hashCode = prototype.hashCode + quality.hashCode + 100;
+  RuntimeModule._(this.prototype, this.quality)
+    : adjustedEffect = Effect(
+        consumption:
+            prototype.effect.consumption * quality.moduleConsumptionMultiplier,
+        speed: prototype.effect.speed * quality.moduleSpeedMultiplier,
+        productivity:
+            prototype.effect.productivity *
+            quality.moduleProductivityMultiplier,
+        pollution:
+            prototype.effect.pollution * quality.modulePollutionMultiplier,
+        quality: prototype.effect.quality * quality.moduleQualityMultiplier,
+      ),
+      hashCode = prototype.hashCode + quality.hashCode + 100;
 
   @override
   bool operator ==(Object other) =>
@@ -111,7 +130,7 @@ class RuntimeBeacon extends RuntimePoweredEntity {
   @override
   final int hashCode;
 
-  RuntimeBeacon(this.prototype, this.quality, Map<RuntimeModule, int> modules)
+  RuntimeBeacon._(this.prototype, this.quality, Map<RuntimeModule, int> modules)
     : modules = Map.unmodifiableOf(modules),
       hashCode =
           prototype.hashCode + quality.hashCode + createHashFromMap(modules);
@@ -126,5 +145,83 @@ class RuntimeBeacon extends RuntimePoweredEntity {
 }
 
 abstract class RuntimeProductionLineMachine extends RuntimePoweredEntity {
-  Map<RuntimeBeacon, double> get beacons;
+  Map<RuntimeBeacon, int> get beacons;
+}
+
+class RuntimeCraftingMachine extends RuntimeProductionLineMachine {
+  @override
+  final CraftingMachine prototype;
+  @override
+  final Quality quality;
+
+  @override
+  final Map<RuntimeModule, int> modules;
+  @override
+  final Map<RuntimeBeacon, int> beacons;
+
+  late final Effect adjustedEffect;
+
+  late final double adjustedCraftingSpeed;
+  late final double adjustedPowerConsumption;
+  late final Map<String, double> adjustedPollution;
+
+  late final Map<EffectData, double> consumptionEffectData;
+  late final Map<EffectData, double> speedEffectData;
+  late final Map<EffectData, double> productivityEffectData;
+  late final Map<EffectData, double> pollutionEffectData;
+  late final Map<EffectData, double> qualityEffectData;
+
+  @override
+  final int hashCode;
+
+  RuntimeCraftingMachine._({
+    required this.prototype,
+    required this.quality,
+    required Map<RuntimeModule, int> modules,
+    required Map<RuntimeBeacon, int> beacons,
+  }) : modules = unmodifiableMapOrConst(modules),
+       beacons = unmodifiableMapOrConst(beacons),
+       hashCode =
+           prototype.hashCode +
+           quality.hashCode +
+           createHashFromMap(modules) +
+           createHashFromMap(beacons) {
+    // TODO - Error checking?
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      super == other ||
+      other is RuntimeCraftingMachine &&
+          prototype == other.prototype &&
+          quality == other.quality &&
+          compareMaps(modules, other.modules) &&
+          compareMaps(beacons, other.beacons);
+}
+
+class EffectData {
+  final EffectDataType type;
+  final RuntimePrototype cause;
+
+  @override
+  final int hashCode;
+
+  EffectData(this.type, this.cause) : hashCode = type.hashCode + cause.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      super == other ||
+      other is EffectData && type == other.type && cause == other.cause;
+}
+
+enum EffectDataType {
+  max,
+  min,
+  module,
+  beacon,
+  baseEffect,
+  effectNotAllowed,
+  moduleEffectsNotAllowed,
+  beaconEffectsNotAllowed,
+  surfaceEffectsNotAllowed,
 }

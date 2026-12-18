@@ -126,7 +126,7 @@ class EffectValueRangeJson implements JsonObject {
   final double? low;
   final double? high;
 
-  EffectValueRangeJson(this.low, this.high);
+  const EffectValueRangeJson(this.low, this.high);
 
   EffectValueRangeJson.fromJson(Map json)
     : low = json['low']?.toDouble(),

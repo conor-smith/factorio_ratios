@@ -22,6 +22,7 @@ class ItemJson extends PrototypeWithIconJson {
   final bool? qualityAffectsSpoilTicks;
 
   final String? fuelValue;
+  final double? fuelEmissionsMultiplier;
 
   final double? weight;
   final double? ingredientToWeightCoefficient;
@@ -42,6 +43,7 @@ class ItemJson extends PrototypeWithIconJson {
       spoilTicks = json['spoil_ticks'],
       qualityAffectsSpoilTicks = json['quality_affects_spoil_ticks'],
       fuelValue = json['fuel_value'],
+      fuelEmissionsMultiplier = json['fuel_emissions_multiplier'],
       weight = json['weight']?.toDouble(),
       ingredientToWeightCoefficient = json['ingredient_to_weight_coefficient'],
       rocketLaunchProducts = _deserialiseOrNullObjectList(
@@ -71,6 +73,7 @@ class ItemJson extends PrototypeWithIconJson {
       'spoil_ticks': spoilTicks,
       'quality_affects_spoil_ticks': qualityAffectsSpoilTicks,
       'fuel_value': fuelValue,
+      'fuel_emissions_multiplier': fuelEmissionsMultiplier,
       'weight': weight,
       'ingredient_to_weight_coefficient': ingredientToWeightCoefficient,
       'rocket_launch_products': rocketLaunchProducts

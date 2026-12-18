@@ -8,6 +8,8 @@ class Fluid extends Craftable {
   double get defaultTemperature => _json.defaultTemperature;
   double get maxTemperature => _json.maxTemperature ?? defaultTemperature;
 
+  double get emissionsMultiplier => _json.emissionsMultiplier ?? 1;
+
   // Calculated fields
   final double heatCapacity;
   final double fuelValue;

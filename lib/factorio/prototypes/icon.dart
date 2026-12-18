@@ -53,20 +53,16 @@ class Icon {
   bool operator ==(Object other) =>
       super == other || (other is Icon && hashCode == other.hashCode);
 
-  Icon withQuality(Quality quality) {
-    if (quality.drawSpriteByDefault) {
-      return _cachedQualityIcons.putIfAbsent(
-        quality,
-        () => Icon._withQuality(
-          [..._iconWithoutQuality.iconData, ...quality.icon.iconData],
-          _cachedQualityIcons,
-          _iconWithoutQuality,
-        ),
-      );
-    } else {
-      return _iconWithoutQuality;
-    }
-  }
+  Icon withQuality(Quality quality) => _cachedQualityIcons.putIfAbsent(
+    quality,
+    () => quality.drawSpriteByDefault
+        ? Icon._withQuality(
+            [..._iconWithoutQuality.iconData, ...quality.icon.iconData],
+            _cachedQualityIcons,
+            _iconWithoutQuality,
+          )
+        : _iconWithoutQuality,
+  );
 }
 
 class IconData {
